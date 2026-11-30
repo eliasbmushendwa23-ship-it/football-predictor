@@ -1,0 +1,148 @@
+{
+  "competition": "PL",
+  "teams": {
+    "Arsenal": {
+      "attack_home": 1.127,
+      "defense_home": 0.776,
+      "attack_away": 1.107,
+      "defense_away": 0.649,
+      "matches": 12
+    },
+    "Coventry City": {
+      "attack_home": 1.421,
+      "defense_home": 1.292,
+      "attack_away": 0.388,
+      "defense_away": 1.673,
+      "matches": 12
+    },
+    "Hull City": {
+      "attack_home": 1.068,
+      "defense_home": 0.704,
+      "attack_away": 1.217,
+      "defense_away": 0.951,
+      "matches": 12
+    },
+    "Man United": {
+      "attack_home": 0.786,
+      "defense_home": 2.584,
+      "attack_away": 0.299,
+      "defense_away": 1.603,
+      "matches": 12
+    },
+    "Ipswich Town": {
+      "attack_home": 0.94,
+      "defense_home": 1.347,
+      "attack_away": 0.885,
+      "defense_away": 1.397,
+      "matches": 12
+    },
+    "Sunderland": {
+      "attack_home": 0.171,
+      "defense_home": 0.899,
+      "attack_away": 0.475,
+      "defense_away": 1.02,
+      "matches": 12
+    },
+    "Nottingham": {
+      "attack_home": 1.284,
+      "defense_home": 1.096,
+      "attack_away": 0.421,
+      "defense_away": 1.18,
+      "matches": 12
+    },
+    "Leeds United": {
+      "attack_home": 1.225,
+      "defense_home": 0.207,
+      "attack_away": 1.36,
+      "defense_away": 0.702,
+      "matches": 12
+    },
+    "Everton": {
+      "attack_home": 0.903,
+      "defense_home": 0.871,
+      "attack_away": 0.411,
+      "defense_away": 1.341,
+      "matches": 12
+    },
+    "Crystal Palace": {
+      "attack_home": 0.948,
+      "defense_home": 2.111,
+      "attack_away": 0.78,
+      "defense_away": 1.717,
+      "matches": 12
+    },
+    "Brentford": {
+      "attack_home": 1.719,
+      "defense_home": 0.308,
+      "attack_away": 1.675,
+      "defense_away": 0.637,
+      "matches": 12
+    },
+    "Tottenham": {
+      "attack_home": 1.216,
+      "defense_home": 0.41,
+      "attack_away": 1.0,
+      "defense_away": 0.282,
+      "matches": 12
+    },
+    "Man City": {
+      "attack_home": 0.928,
+      "defense_home": 1.023,
+      "attack_away": 1.392,
+      "defense_away": 1.155,
+      "matches": 12
+    },
+    "Bournemouth": {
+      "attack_home": 1.116,
+      "defense_home": 0.215,
+      "attack_away": 1.61,
+      "defense_away": 0.859,
+      "matches": 12
+    },
+    "Brighton Hove": {
+      "attack_home": 1.055,
+      "defense_home": 0.386,
+      "attack_away": 0.735,
+      "defense_away": 0.804,
+      "matches": 12
+    },
+    "Aston Villa": {
+      "attack_home": 0.561,
+      "defense_home": 0.66,
+      "attack_away": 1.803,
+      "defense_away": 1.369,
+      "matches": 12
+    },
+    "Newcastle": {
+      "attack_home": 0.731,
+      "defense_home": 1.199,
+      "attack_away": 0.959,
+      "defense_away": 0.594,
+      "matches": 12
+    },
+    "Liverpool": {
+      "attack_home": 1.2,
+      "defense_home": 0.55,
+      "attack_away": 1.395,
+      "defense_away": 0.57,
+      "matches": 12
+    },
+    "Fulham": {
+      "attack_home": 0.683,
+      "defense_home": 1.172,
+      "attack_away": 0.711,
+      "defense_away": 0.553,
+      "matches": 12
+    },
+    "Chelsea": {
+      "attack_home": 1.093,
+      "defense_home": 1.769,
+      "attack_away": 1.055,
+      "defense_away": 1.216,
+      "matches": 12
+    }
+  },
+  "league_avg_home_goals": 1.599,
+  "league_avg_away_goals": 1.253,
+  "last_update": "2026-11-30 16:37 UTC"
+}

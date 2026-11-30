@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dixon-Coles Edge Predictor</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b0f14; color: #e6edf3; display: flex; justify-content: center; padding: 30px 15px; margin: 0; }
+    .card { background: #131922; border: 1px solid #26303d; border-radius: 12px; padding: 25px; width: 100%; max-width: 500px; }
+    h2 { margin-top: 0; color: #58a6ff; font-size: 22px; }
+    label { font-size: 12px; color: #8b949e; text-transform: uppercase; }
+    select, input, button { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px; border: 1px solid #26303d; background: #0b0f14; color: #e6edf3; font-size: 15px; box-sizing: border-box; }
+    button { background: #238636; border: none; cursor: pointer; font-weight: 600; }
+    button.sec { background: #1f2937; border: 1px solid #374151; }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    .box { background: #0b0f14; border: 1px solid #26303d; border-radius: 8px; padding: 14px; margin-top: 14px; }
+    .score-hero { font-size: 32px; font-weight: 800; color: #3fb950; text-align: center; margin: 6px 0; }
+    .bar-wrap { margin: 8px 0; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+    .bar { background: #1f2937; border-radius: 6px; height: 10px; overflow: hidden; }
+    .bar > div { background: #58a6ff; height: 100%; }
+    .pill-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill { background: #1f2937; padding: 6px 10px; border-radius: 6px; font-size: 13px; border: 1px solid #30363d; }
+    .fixture { padding: 8px; border-bottom: 1px solid #26303d; cursor: pointer; font-size: 14px; }
+    .fixture:hover { background: #1f2937; color: #58a6ff; }
+    .ev-good { color: #3fb950; font-weight: bold; }
+    .ev-bad { color: #f85149; font-weight: bold; }
+    .small { font-size: 12px; color: #8b949e; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>⚡ Dixon-Coles Match Engine</h2>
+    <label>Competition</label>
+    <select id="league" onchange="window.location.href='/?league='+this.value">
+      {% for code, name in leagues.items() %}
+        <option value="{{ code }}" {% if code == selected_league %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <div class="row">
+      <div><button class="sec" onclick="refresh()">🔄 Refresh Data</button></div>
+      <div><button class="sec" onclick="showFixtures()">📅 Fixtures</button></div>
+    </div>
+    <div id="status" class="small"></div>
+    <div id="fixtures"></div>
+    <div class="row" style="margin-top: 10px;">
+      <div><label>Home Team</label><select id="home">{% for t in teams %}<option>{{ t }}</option>{% endfor %}</select></div>
+      <div><label>Away Team</label><select id="away">{% for t in teams %}<option>{{ t }}</option>{% endfor %}</select></div>
+    </div>
+    <button onclick="predict()">Analyze Match</button>
+    <div id="result"></div>
+  </div>
+  <script>
+    let currentPred = null;
+    async function refresh() {
+      const league = document.getElementById("league").value;
+      document.getElementById("status").innerText = "Pulling live results...";
+      const r = await fetch("/refresh", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({league}) });
+      const d = await r.json();
+      if (d.status) { document.getElementById("status").innerText = d.status + " Reloading..."; setTimeout(() => window.location.reload(), 900); }
+      else { document.getElementById("status").innerText = "Error: " + d.error; }
+    }
+    async function showFixtures() {
+      const league = document.getElementById("league").value;
+      const r = await fetch("/fixtures?league=" + league);
+      const list = await r.json();
+      if (list.error) { document.getElementById("fixtures").innerText = list.error; return; }
+      let html = "<div class='box'><div class='small'>Click a match:</div>";
+      list.forEach(f => { html += `<div class="fixture" onclick="setMatch('${f.home}','${f.away}')"><b>${f.home}</b> vs <b>${f.away}</b> <span class="small">(${f.date})</span></div>`; });
+      document.getElementById("fixtures").innerHTML = html + "</div>";
+    }
+    function setMatch(h, a) { document.getElementById("home").value = h; document.getElementById("away").value = a; predict(); }
+    async function predict() {
+      const league = document.getElementById("league").value, home = document.getElementById("home").value, away = document.getElementById("away").value;
+      const r = await fetch("/predict", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({league, home, away}) });
+      const d = await r.json();
+      if (d.error) { document.getElementById("result").innerHTML = `<p class="ev-bad">${d.error}</p>`; return; }
+      currentPred = d;
+      document.getElementById("result").innerHTML = `
+        <div class="box">
+          <div class="small" style="text-align:center;">PROJECTED SCORE</div>
+          <div class="score-hero">${d.most_likely_score}</div>
+          <div class="small" style="text-align:center;">xG: ${d.home} <b>${d.home_xg}</b> – <b>${d.away_xg}</b> ${d.away}</div>
+          <div class="bar-wrap"><div class="bar-label"><span>${d.home} Win</span><span>${d.home_win_pct}%</span></div><div class="bar"><div style="width:${d.home_win_pct}%"></div></div></div>
+          <div class="bar-wrap"><div class="bar-label"><span>Draw</span><span>${d.draw_pct}%</span></div><div class="bar"><div style="width:${d.draw_pct}%; background:#8b949e;"></div></div></div>
+          <div class="bar-wrap"><div class="bar-label"><span>${d.away} Win</span><span>${d.away_win_pct}%</span></div><div class="bar"><div style="width:${d.away_win_pct}%; background:#f78166;"></div></div></div>
+          <div class="pill-grid"><div class="pill">Over 2.5: <b>${d.over_25_pct}%</b></div><div class="pill">BTTS: <b>${d.btts_pct}%</b></div></div>
+          <div style="margin-top:14px;"><label>Top 5 Scores</label><div class="pill-grid">${d.top_scores.map(s => `<div class="pill"><b>${s.score}</b> (${s.prob}%)</div>`).join("")}</div></div>
+        </div>
+        <div class="box">
+          <label>💰 Bookie Odds Value Scanner (+EV)</label>
+          <div class="row" style="margin-top:6px;">
+            <div><input type="number" step="0.01" id="oddH" placeholder="1 (Home)" oninput="calcEV()"></div>
+            <div><input type="number" step="0.01" id="oddD" placeholder="X (Draw)" oninput="calcEV()"></div>
+            <div><input type="number" step="0.01" id="oddA" placeholder="2 (Away)" oninput="calcEV()"></div>
+          </div>
+          <div id="evResult" class="small">Enter decimal odds to check mathematical edge.</div>
+        </div>`;
+    }
+    function calcEV() {
+      if (!currentPred) return;
+      const checks = [
+        { label: currentPred.home + " (1)", prob: currentPred.home_win_pct / 100, odd: parseFloat(document.getElementById("oddH").value) },
+        { label: "Draw (X)", prob: currentPred.draw_pct / 100, odd: parseFloat(document.getElementById("oddD").value) },
+        { label: currentPred.away + " (2)", prob: currentPred.away_win_pct / 100, odd: parseFloat(document.getElementById("oddA").value) },
+      ];
+      let out = "";
+      checks.forEach(c => {
+        if (c.odd > 1) {
+          const ev = ((c.prob * c.odd) - 1) * 100;
+          out += `<div>${c.label} @ ${c.odd}: <span class="${ev > 0 ? "ev-good" : "ev-bad"}">${ev > 0 ? "+" : ""}${ev.toFixed(1)}% (${ev > 0 ? "✅ VALUE" : "❌ TRAP"})</span></div>`;
+        }
+      });
+      document.getElementById("evResult").innerHTML = out || "Enter valid odds.";
+    }
+  </script>
+</body>
+</html>

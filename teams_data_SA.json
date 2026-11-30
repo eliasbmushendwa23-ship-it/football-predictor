@@ -1,0 +1,148 @@
+{
+  "competition": "SA",
+  "teams": {
+    "Udinese": {
+      "attack_home": 0.452,
+      "defense_home": 1.418,
+      "attack_away": 0.786,
+      "defense_away": 0.798,
+      "matches": 13
+    },
+    "Como 1907": {
+      "attack_home": 1.078,
+      "defense_home": 0.037,
+      "attack_away": 1.291,
+      "defense_away": 0.768,
+      "matches": 13
+    },
+    "Inter": {
+      "attack_home": 1.707,
+      "defense_home": 0.347,
+      "attack_away": 2.001,
+      "defense_away": 1.251,
+      "matches": 13
+    },
+    "Monza": {
+      "attack_home": 1.082,
+      "defense_home": 0.87,
+      "attack_away": 0.628,
+      "defense_away": 1.713,
+      "matches": 13
+    },
+    "Genoa": {
+      "attack_home": 0.715,
+      "defense_home": 0.827,
+      "attack_away": 0.742,
+      "defense_away": 1.034,
+      "matches": 13
+    },
+    "Napoli": {
+      "attack_home": 0.866,
+      "defense_home": 0.659,
+      "attack_away": 0.695,
+      "defense_away": 0.477,
+      "matches": 13
+    },
+    "Parma": {
+      "attack_home": 0.391,
+      "defense_home": 2.0,
+      "attack_away": 0.667,
+      "defense_away": 1.137,
+      "matches": 13
+    },
+    "Cagliari": {
+      "attack_home": 0.361,
+      "defense_home": 0.618,
+      "attack_away": 0.59,
+      "defense_away": 1.297,
+      "matches": 12
+    },
+    "Frosinone": {
+      "attack_home": 1.703,
+      "defense_home": 0.429,
+      "attack_away": 0.958,
+      "defense_away": 1.721,
+      "matches": 13
+    },
+    "Juventus": {
+      "attack_home": 1.303,
+      "defense_home": 0.437,
+      "attack_away": 0.693,
+      "defense_away": 1.06,
+      "matches": 13
+    },
+    "Venezia FC": {
+      "attack_home": 0.351,
+      "defense_home": 0.723,
+      "attack_away": 0.186,
+      "defense_away": 1.373,
+      "matches": 13
+    },
+    "Lecce": {
+      "attack_home": 0.455,
+      "defense_home": 1.651,
+      "attack_away": 0.67,
+      "defense_away": 1.261,
+      "matches": 12
+    },
+    "Atalanta": {
+      "attack_home": 1.435,
+      "defense_home": 2.312,
+      "attack_away": 1.061,
+      "defense_away": 0.828,
+      "matches": 12
+    },
+    "Sassuolo": {
+      "attack_home": 0.469,
+      "defense_home": 1.639,
+      "attack_away": 0.532,
+      "defense_away": 1.49,
+      "matches": 13
+    },
+    "Torino": {
+      "attack_home": 0.72,
+      "defense_home": 1.426,
+      "attack_away": 0.593,
+      "defense_away": 0.604,
+      "matches": 13
+    },
+    "Milan": {
+      "attack_home": 1.889,
+      "defense_home": 1.228,
+      "attack_away": 1.343,
+      "defense_away": 0.453,
+      "matches": 12
+    },
+    "Bologna": {
+      "attack_home": 0.681,
+      "defense_home": 1.078,
+      "attack_away": 1.141,
+      "defense_away": 0.376,
+      "matches": 13
+    },
+    "Lazio": {
+      "attack_home": 1.328,
+      "defense_home": 0.506,
+      "attack_away": 1.945,
+      "defense_away": 0.51,
+      "matches": 13
+    },
+    "Roma": {
+      "attack_home": 1.81,
+      "defense_home": 0.376,
+      "attack_away": 2.89,
+      "defense_away": 0.727,
+      "matches": 13
+    },
+    "Fiorentina": {
+      "attack_home": 0.835,
+      "defense_home": 1.656,
+      "attack_away": 0.774,
+      "defense_away": 1.098,
+      "matches": 13
+    }
+  },
+  "league_avg_home_goals": 1.839,
+  "league_avg_away_goals": 1.3,
+  "last_update": "2026-11-30 15:59 UTC"
+}

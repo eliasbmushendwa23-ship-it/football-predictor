@@ -1,0 +1,260 @@
+{
+  "competition": "CL",
+  "teams": {
+    "Club Brugge": {
+      "attack_home": 0.522,
+      "defense_home": 1.379,
+      "attack_away": 1.714,
+      "defense_away": 0.918,
+      "matches": 5
+    },
+    "Aston Villa": {
+      "attack_home": 2.317,
+      "defense_home": 0.341,
+      "attack_away": 0.158,
+      "defense_away": 0.936,
+      "matches": 5
+    },
+    "PAE AEK": {
+      "attack_home": 0.958,
+      "defense_home": 1.518,
+      "attack_away": 0.274,
+      "defense_away": 1.242,
+      "matches": 5
+    },
+    "LASK": {
+      "attack_home": 1.921,
+      "defense_home": 1.422,
+      "attack_away": 0.511,
+      "defense_away": 0.674,
+      "matches": 5
+    },
+    "Real Madrid": {
+      "attack_home": 2.36,
+      "defense_home": 0.628,
+      "attack_away": 2.116,
+      "defense_away": 1.258,
+      "matches": 5
+    },
+    "Inter": {
+      "attack_home": 1.038,
+      "defense_home": 0.487,
+      "attack_away": 1.634,
+      "defense_away": 0.21,
+      "matches": 5
+    },
+    "Porto": {
+      "attack_home": 1.1,
+      "defense_home": 0.706,
+      "attack_away": 0.793,
+      "defense_away": 0.42,
+      "matches": 5
+    },
+    "Man City": {
+      "attack_home": 1.434,
+      "defense_home": 1.361,
+      "attack_away": 1.761,
+      "defense_away": 0.855,
+      "matches": 5
+    },
+    "Dortmund": {
+      "attack_home": 1.163,
+      "defense_home": 0.749,
+      "attack_away": 0.648,
+      "defense_away": 0.53,
+      "matches": 5
+    },
+    "Villarreal": {
+      "attack_home": 0.591,
+      "defense_home": 2.599,
+      "attack_away": 1.015,
+      "defense_away": 0.703,
+      "matches": 5
+    },
+    "Lille": {
+      "attack_home": 1.06,
+      "defense_home": 1.245,
+      "attack_away": 0.0,
+      "defense_away": 0.591,
+      "matches": 5
+    },
+    "Real Betis": {
+      "attack_home": 1.014,
+      "defense_home": 0.573,
+      "attack_away": 1.09,
+      "defense_away": 0.455,
+      "matches": 5
+    },
+    "Bar\u00e7a": {
+      "attack_home": 1.805,
+      "defense_home": 0.127,
+      "attack_away": 2.218,
+      "defense_away": 0.9,
+      "matches": 5
+    },
+    "Feyenoord": {
+      "attack_home": 0.293,
+      "defense_home": 1.124,
+      "attack_away": 0.163,
+      "defense_away": 1.08,
+      "matches": 5
+    },
+    "Stuttgart": {
+      "attack_home": 0.81,
+      "defense_home": 0.628,
+      "attack_away": 0.342,
+      "defense_away": 0.868,
+      "matches": 5
+    },
+    "Viking": {
+      "attack_home": 1.927,
+      "defense_home": 1.087,
+      "attack_away": 0.226,
+      "defense_away": 1.251,
+      "matches": 5
+    },
+    "Liverpool": {
+      "attack_home": 1.841,
+      "defense_home": 1.551,
+      "attack_away": 2.031,
+      "defense_away": 0.771,
+      "matches": 5
+    },
+    "Atleti": {
+      "attack_home": 0.742,
+      "defense_home": 0.378,
+      "attack_away": 0.628,
+      "defense_away": 0.67,
+      "matches": 5
+    },
+    "PSG": {
+      "attack_home": 1.538,
+      "defense_home": 1.196,
+      "attack_away": 3.292,
+      "defense_away": 0.4,
+      "matches": 5
+    },
+    "Sl. Bratislava": {
+      "attack_home": 0.0,
+      "defense_home": 1.421,
+      "attack_away": 0.081,
+      "defense_away": 2.258,
+      "matches": 5
+    },
+    "Napoli": {
+      "attack_home": 1.561,
+      "defense_home": 1.551,
+      "attack_away": 0.948,
+      "defense_away": 1.484,
+      "matches": 5
+    },
+    "Arsenal": {
+      "attack_home": 0.805,
+      "defense_home": 0.465,
+      "attack_away": 1.176,
+      "defense_away": 0.655,
+      "matches": 5
+    },
+    "Sporting CP": {
+      "attack_home": 1.11,
+      "defense_home": 1.364,
+      "attack_away": 0.861,
+      "defense_away": 0.0,
+      "matches": 5
+    },
+    "Galatasaray": {
+      "attack_home": 0.692,
+      "defense_home": 0.452,
+      "attack_away": 2.022,
+      "defense_away": 1.198,
+      "matches": 5
+    },
+    "Fenerbah\u00e7e": {
+      "attack_home": 1.265,
+      "defense_home": 1.173,
+      "attack_away": 0.465,
+      "defense_away": 0.825,
+      "matches": 5
+    },
+    "Roma": {
+      "attack_home": 1.876,
+      "defense_home": 1.161,
+      "attack_away": 1.201,
+      "defense_away": 1.192,
+      "matches": 5
+    },
+    "PSV": {
+      "attack_home": 0.53,
+      "defense_home": 1.128,
+      "attack_away": 0.503,
+      "defense_away": 1.606,
+      "matches": 5
+    },
+    "Shaktar": {
+      "attack_home": 0.289,
+      "defense_home": 0.628,
+      "attack_away": 0.166,
+      "defense_away": 0.53,
+      "matches": 5
+    },
+    "Bayern": {
+      "attack_home": 1.481,
+      "defense_home": 0.924,
+      "attack_away": 1.04,
+      "defense_away": 0.836,
+      "matches": 5
+    },
+    "Bod\u00f8/Glimt": {
+      "attack_home": 0.369,
+      "defense_home": 0.0,
+      "attack_away": 1.376,
+      "defense_away": 2.264,
+      "matches": 5
+    },
+    "Man United": {
+      "attack_home": 1.7,
+      "defense_home": 0.997,
+      "attack_away": 0.863,
+      "defense_away": 1.312,
+      "matches": 5
+    },
+    "Sabah FK": {
+      "attack_home": 0.634,
+      "defense_home": 1.728,
+      "attack_away": 0.501,
+      "defense_away": 2.121,
+      "matches": 5
+    },
+    "Como 1907": {
+      "attack_home": 1.115,
+      "defense_home": 0.231,
+      "attack_away": 4.015,
+      "defense_away": 0.924,
+      "matches": 5
+    },
+    "RB Leipzig": {
+      "attack_home": 1.237,
+      "defense_home": 0.904,
+      "attack_away": 0.628,
+      "defense_away": 2.121,
+      "matches": 5
+    },
+    "Slavia Praha": {
+      "attack_home": 0.271,
+      "defense_home": 0.949,
+      "attack_away": 0.682,
+      "defense_away": 1.06,
+      "matches": 5
+    },
+    "RC Lens": {
+      "attack_home": 0.336,
+      "defense_home": 4.041,
+      "attack_away": 0.58,
+      "defense_away": 1.539,
+      "matches": 5
+    }
+  },
+  "league_avg_home_goals": 1.886,
+  "league_avg_away_goals": 1.593,
+  "last_update": "2026-11-30 16:35 UTC"
+}
