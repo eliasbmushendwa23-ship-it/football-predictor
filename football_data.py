@@ -1,9 +1,9 @@
 import json, os, math, requests, urllib3
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-API_KEY = "0c153401a72a4557a3e31fcf5684c04d"
+API_KEY = os.environ.get("FOOTBALL_DATA_API_KEY", "0c153401a72a4557a3e31fcf5684c04d")
 BASE_URL = "https://" + "api." + "football-data.org" + "/v4"
 HEADERS = {"X-Auth-Token": API_KEY}
 LEAGUES = {
@@ -15,10 +15,24 @@ LEAGUES = {
     "CL": "Champions League",
 }
 LOG_FILE = "predictions_log.json"
+EAT = timezone(timedelta(hours=3))
 
 
 def _data_file(comp):
     return f"teams_data_{comp}.json"
+
+
+def _team_name(team_obj):
+    return (team_obj.get("shortName") or team_obj.get("name") or "").strip()
+
+
+def _norm(name):
+    return " ".join((name or "").lower().split())
+
+
+def format_eat(iso_utc):
+    dt = datetime.fromisoformat(iso_utc.replace("Z", "+00:00")).astimezone(EAT)
+    return dt.strftime("%Y-%m-%d %H:%M EAT")
 
 
 def load_data(comp="PL"):
@@ -37,7 +51,7 @@ def load_data(comp="PL"):
 
 
 def save_data(data, comp="PL"):
-    data["last_update"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    data["last_update"] = datetime.now(EAT).strftime("%Y-%m-%d %H:%M EAT")
     with open(_data_file(comp), "w") as f:
         json.dump(data, f, indent=2)
 
@@ -69,18 +83,50 @@ def save_predictions_log(logs):
         json.dump(logs[:50], f, indent=2)
 
 
-def log_prediction(comp, home, away, pred):
+def summarize_accuracy(logs=None):
+    logs = load_predictions_log() if logs is None else logs
+    res_hits = sum(1 for x in logs if x.get("status") in ("EXACT", "HIT"))
+    res_misses = sum(1 for x in logs if x.get("status") == "MISS")
+    ou_hits = sum(1 for x in logs if x.get("ou25_status") == "HIT")
+    ou_misses = sum(1 for x in logs if x.get("ou25_status") == "MISS")
+    return {
+        "total": len(logs),
+        "settled": res_hits + res_misses,
+        "result_hits": res_hits,
+        "result_misses": res_misses,
+        "ou25_hits": ou_hits,
+        "ou25_misses": ou_misses,
+    }
+
+
+def log_prediction(comp, home, away, pred, kickoff_utc=None):
     logs = load_predictions_log()
     hw, dr, aw = pred["home_win_pct"], pred["draw_pct"], pred["away_win_pct"]
     outcome = "HOME" if hw >= dr and hw >= aw else ("AWAY" if aw >= hw and aw >= dr else "DRAW")
-    entry_id = f"{comp}_{home}_{away}"
+    ou25_pick = "OVER" if pred["over_25_pct"] >= 50.0 else "UNDER"
+
+    now_utc = datetime.now(timezone.utc)
+    kickoff_dt = (
+        datetime.fromisoformat(kickoff_utc.replace("Z", "+00:00"))
+        if kickoff_utc
+        else None
+    )
+    match_date = (kickoff_dt.astimezone(EAT) if kickoff_dt else now_utc.astimezone(EAT)).strftime("%Y-%m-%d")
+    entry_id = f"{comp}_{home}_{away}_{match_date}"
 
     for item in logs:
-        if item["id"] == entry_id and item["status"] == "PENDING":
+        if item["id"] == entry_id:
+            if item["status"] != "PENDING":
+                return
+            if kickoff_dt and now_utc >= kickoff_dt:
+                item["locked"] = True
+                save_predictions_log(logs)
+                return
             item["predicted_score"] = pred["most_likely_score"]
             item["predicted_outcome"] = outcome
+            item["ou25_pick"] = ou25_pick
             item["probs"] = f"{hw}% / {dr}% / {aw}%"
-            item["timestamp"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            item["saved_at"] = now_utc.astimezone(EAT).strftime("%Y-%m-%d %H:%M EAT")
             save_predictions_log(logs)
             return
 
@@ -91,12 +137,19 @@ def log_prediction(comp, home, away, pred):
             "league": comp,
             "home": home,
             "away": away,
+            "match_date": match_date,
+            "kickoff_utc": kickoff_utc,
+            "kickoff_eat": format_eat(kickoff_utc) if kickoff_utc else None,
+            "saved_at": now_utc.astimezone(EAT).strftime("%Y-%m-%d %H:%M EAT"),
+            "locked": bool(kickoff_dt and now_utc >= kickoff_dt),
             "predicted_score": pred["most_likely_score"],
             "predicted_outcome": outcome,
+            "ou25_pick": ou25_pick,
+            "ou25_status": "PENDING",
             "probs": f"{hw}% / {dr}% / {aw}%",
             "actual_score": None,
             "status": "PENDING",
-            "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+            "timestamp": now_utc.astimezone(EAT).strftime("%Y-%m-%d %H:%M EAT"),
         },
     )
     save_predictions_log(logs)
@@ -110,21 +163,34 @@ def verify_predictions(comp, finished_matches):
         ag = m["score"]["fullTime"]["away"]
         if hg is None or ag is None:
             continue
-        home = m["homeTeam"].get("shortName") or m["homeTeam"]["name"]
-        away = m["awayTeam"].get("shortName") or m["awayTeam"]["name"]
+        home = _team_name(m["homeTeam"])
+        away = _team_name(m["awayTeam"])
+        m_date = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")).astimezone(EAT).strftime("%Y-%m-%d")
         actual_score = f"{hg}-{ag}"
         actual_outcome = "HOME" if hg > ag else ("AWAY" if ag > hg else "DRAW")
+        actual_ou25 = "OVER" if (hg + ag) > 2 else "UNDER"
 
         for item in logs:
-            if item["league"] == comp and item["home"] == home and item["away"] == away and item["status"] == "PENDING":
-                item["actual_score"] = actual_score
-                if item["predicted_score"] == actual_score:
-                    item["status"] = "EXACT"
-                elif item["predicted_outcome"] == actual_outcome:
-                    item["status"] = "HIT"
-                else:
-                    item["status"] = "MISS"
-                verified_count += 1
+            if item["league"] != comp or item["status"] != "PENDING":
+                continue
+            if _norm(item["home"]) != _norm(home) or _norm(item["away"]) != _norm(away):
+                continue
+            if item.get("match_date") and item["match_date"] != m_date:
+                continue
+
+            item["actual_score"] = actual_score
+            item["locked"] = True
+            if item["predicted_score"] == actual_score:
+                item["status"] = "EXACT"
+            elif item["predicted_outcome"] == actual_outcome:
+                item["status"] = "HIT"
+            else:
+                item["status"] = "MISS"
+
+            if item.get("ou25_pick"):
+                item["ou25_status"] = "HIT" if item["ou25_pick"] == actual_ou25 else "MISS"
+            verified_count += 1
+
     if verified_count:
         save_predictions_log(logs)
     return verified_count
@@ -149,12 +215,11 @@ def compute_ratings_from_matches(matches, comp="PL", now=None):
         hg, ag = m["score"]["fullTime"]["home"], m["score"]["fullTime"]["away"]
         if hg is None or ag is None:
             continue
-        home = m["homeTeam"].get("shortName") or m["homeTeam"]["name"]
-        away = m["awayTeam"].get("shortName") or m["awayTeam"]["name"]
+        home = _team_name(m["homeTeam"])
+        away = _team_name(m["awayTeam"])
         match_dt = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00"))
         w = math.exp(-0.025 * max((now - match_dt).days, 0))
 
-        # Dynamic Elo calculation (with +55 home advantage)
         r_home = elo.get(home, 1500.0)
         r_away = elo.get(away, 1500.0)
         exp_home = 1.0 / (1.0 + 10.0 ** ((r_away - (r_home + 55.0)) / 400.0))
@@ -215,12 +280,48 @@ def compute_ratings_from_matches(matches, comp="PL", now=None):
     }
 
 
+def _fetch_h2h_archive(comp, current_season_start_year):
+    archive = []
+    for yr in (current_season_start_year, current_season_start_year - 1, current_season_start_year - 2):
+        try:
+            res = _get(f"{BASE_URL}/competitions/{comp}/matches?status=FINISHED&season={yr}")
+        except Exception:
+            continue
+        for m in res.get("matches", []):
+            hg = m["score"]["fullTime"]["home"]
+            ag = m["score"]["fullTime"]["away"]
+            if hg is None or ag is None:
+                continue
+            archive.append(
+                {
+                    "date": m["utcDate"][:10],
+                    "home": _team_name(m["homeTeam"]),
+                    "away": _team_name(m["awayTeam"]),
+                    "hg": hg,
+                    "ag": ag,
+                }
+            )
+    seen = set()
+    deduped = []
+    for m in sorted(archive, key=lambda x: x["date"]):
+        key = (m["date"], _norm(m["home"]), _norm(m["away"]))
+        if key not in seen:
+            seen.add(key)
+            deduped.append(m)
+    return deduped
+
+
 def update_team_ratings(comp="PL"):
     res = _get(f"{BASE_URL}/competitions/{comp}/matches?status=FINISHED")
     matches = res.get("matches", [])
     computed = compute_ratings_from_matches(matches, comp=comp)
     if not computed:
         return f"No finished matches found for {LEAGUES.get(comp, comp)}."
+
+    now = datetime.now(timezone.utc)
+    season_start = now.year if now.month >= 7 else now.year - 1
+    computed["h2h_matches"] = _fetch_h2h_archive(comp, season_start)
+
     save_data(computed, comp)
     verified = verify_predictions(comp, matches)
     extra = f" | Verified {verified} logged prediction(s)!" if verified else ""
@@ -228,28 +329,35 @@ def update_team_ratings(comp="PL"):
 
 
 def get_h2h(data, home, away):
-    history = []
-    for m in reversed(data.get("recent_matches", [])):
-        if {m["home"], m["away"]} == {home, away}:
-            history.append(m)
+    pool = data.get("h2h_matches") or data.get("recent_matches", [])
+    pair = {_norm(home), _norm(away)}
+    history = [m for m in reversed(pool) if {_norm(m["home"]), _norm(m["away"])} == pair]
     return history[:5]
 
 
 def get_upcoming_fixtures(comp="PL"):
     data = load_data(comp)
     res = _get(f"{BASE_URL}/competitions/{comp}/matches")
+    now = datetime.now(timezone.utc)
     fixtures = []
     for m in res.get("matches", []):
-        if m.get("status") not in ("SCHEDULED", "TIMED"):
+        status = m.get("status")
+        if status not in ("SCHEDULED", "TIMED", "IN_PLAY", "PAUSED"):
             continue
-        home = m["homeTeam"].get("shortName") or m["homeTeam"]["name"]
-        away = m["awayTeam"].get("shortName") or m["awayTeam"]["name"]
-        if home in data["teams"] and away in data["teams"]:
-            fixtures.append(
-                {
-                    "home": home,
-                    "away": away,
-                    "date": m["utcDate"][:16].replace("T", " ") + " UTC",
-                }
-            )
+        home = _team_name(m["homeTeam"])
+        away = _team_name(m["awayTeam"])
+        if home not in data["teams"] or away not in data["teams"]:
+            continue
+        kickoff_dt = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00"))
+        is_live = status in ("IN_PLAY", "PAUSED") or (status in ("SCHEDULED", "TIMED") and now >= kickoff_dt)
+        fixtures.append(
+            {
+                "home": home,
+                "away": away,
+                "kickoff_utc": m["utcDate"],
+                "date": format_eat(m["utcDate"]),
+                "is_live": is_live,
+                "label": "LIVE" if is_live else "UPCOMING",
+            }
+        )
     return fixtures[:15]

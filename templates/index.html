@@ -5,197 +5,65 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Saibot Predictor • Aura Match Engine</title>
   <style>
-    :root {
-      --bg: #070913;
-      --glass: rgba(17, 24, 39, 0.65);
-      --border: rgba(255, 255, 255, 0.1);
-      --emerald: #10b981;
-      --cyan: #06b6d4;
-      --violet: #8b5cf6;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 24px 16px 60px;
-      position: relative;
-      overflow-x: hidden;
-    }
-    .aura-orb {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(110px);
-      z-index: -1;
-      opacity: 0.45;
-      pointer-events: none;
-    }
-    .orb-1 { width: 380px; height: 380px; background: var(--emerald); top: -80px; left: -100px; }
-    .orb-2 { width: 420px; height: 420px; background: var(--violet); bottom: -120px; right: -100px; }
-    .orb-3 { width: 300px; height: 300px; background: var(--cyan); top: 40%; left: 50%; transform: translate(-50%, -50%); opacity: 0.22; }
-
-    .container { max-width: 820px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 28px; }
-    .badge-top {
-      display: inline-block;
-      padding: 5px 14px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      background: linear-gradient(90deg, rgba(16,185,129,0.2), rgba(139,92,246,0.2));
-      border: 1px solid rgba(16,185,129,0.4);
-      color: #6ee7b7;
-      margin-bottom: 10px;
-    }
-    h1 {
-      font-size: 2rem;
-      font-weight: 800;
-      background: linear-gradient(135deg, #ffffff 20%, #6ee7b7 60%, #a78bfa 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
-
-    .card {
-      background: var(--glass);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      margin-bottom: 20px;
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
-    }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .full { grid-column: 1 / -1; }
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
-    select, input {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(9, 13, 24, 0.85);
-      color: var(--text);
-      font-size: 0.95rem;
-      outline: none;
-    }
-    select:focus, input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(6,182,212,0.18); }
-
-    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-    button {
-      flex: 1;
-      padding: 12px 16px;
-      border-radius: 12px;
-      border: none;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: transform 0.15s, box-shadow 0.2s;
-    }
-    button:active { transform: scale(0.98); }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--emerald), var(--cyan));
-      color: #041311;
-      box-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
-    }
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    #statusMsg { margin-top: 12px; font-size: 0.85rem; color: #6ee7b7; text-align: center; }
-
-    .fixtures-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
-    .fixture-pill {
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      font-size: 0.85rem;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .fixture-pill:hover { border-color: var(--emerald); background: rgba(16,185,129,0.1); }
-    .fixture-date { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
-
-    .hero-score {
-      text-align: center;
-      padding: 18px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(139,92,246,0.16));
-      border: 1px solid rgba(110,231,183,0.35);
-      margin-bottom: 18px;
-    }
-    .hero-score .big { font-size: 2.2rem; font-weight: 900; color: #fff; letter-spacing: 0.03em; text-shadow: 0 0 20px rgba(16,185,129,0.6); }
-    .elo-row { display: flex; justify-content: space-between; font-size: 0.82rem; color: #a78bfa; margin-top: 8px; }
-
-    .prob-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
-    .prob-box {
-      background: rgba(0,0,0,0.35);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-    }
-    .prob-box .val { font-size: 1.35rem; font-weight: 800; color: #6ee7b7; }
-    .prob-box .lbl { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
-
-    .markets-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 16px; }
-    .market-pill {
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(6,182,212,0.1);
-      border: 1px solid rgba(6,182,212,0.3);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.88rem;
-    }
-
-    .scores-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .chip {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid var(--border);
-      font-size: 0.82rem;
-    }
-
-    .section-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; color: #e5e7eb; display: flex; align-items: center; gap: 6px; }
-    .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.06);
-      margin-bottom: 8px;
-      font-size: 0.85rem;
-    }
-    .tag-exact { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); padding: 3px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; }
-    .tag-hit { background: rgba(6,182,212,0.2); color: #67e8f9; border: 1px solid rgba(6,182,212,0.4); padding: 3px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; }
-    .tag-miss { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); padding: 3px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; }
-    .tag-pending { background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.4); padding: 3px 8px; border-radius: 8px; font-size: 0.75rem; }
-
-    .ev-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-    .ev-good { color: #6ee7b7; font-weight: 700; }
-    .ev-bad { color: #fca5a5; }
+    :root { --bg:#070913; --glass:rgba(17,24,39,.65); --border:rgba(255,255,255,.1); --emerald:#10b981; --cyan:#06b6d4; --violet:#8b5cf6; --text:#f3f4f6; --muted:#9ca3af; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:'Inter',system-ui,sans-serif; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; padding:24px 16px 60px; position:relative; overflow-x:hidden; }
+    .aura-orb { position:fixed; border-radius:50%; filter:blur(110px); z-index:-1; opacity:.45; pointer-events:none; }
+    .orb-1 { width:380px; height:380px; background:var(--emerald); top:-80px; left:-100px; }
+    .orb-2 { width:420px; height:420px; background:var(--violet); bottom:-120px; right:-100px; }
+    .orb-3 { width:300px; height:300px; background:var(--cyan); top:40%; left:50%; transform:translate(-50%,-50%); opacity:.22; }
+    .container { max-width:820px; margin:0 auto; }
+    header { text-align:center; margin-bottom:28px; }
+    .badge-top { display:inline-block; padding:5px 14px; border-radius:999px; font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; background:linear-gradient(90deg,rgba(16,185,129,.2),rgba(139,92,246,.2)); border:1px solid rgba(16,185,129,.4); color:#6ee7b7; margin-bottom:10px; }
+    h1 { font-size:2rem; font-weight:800; background:linear-gradient(135deg,#fff 20%,#6ee7b7 60%,#a78bfa 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .subtitle { color:var(--muted); font-size:.9rem; margin-top:6px; }
+    .card { background:var(--glass); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border:1px solid var(--border); border-radius:18px; padding:22px; margin-bottom:20px; box-shadow:0 12px 35px rgba(0,0,0,.45); }
+    .controls { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .full { grid-column:1 / -1; }
+    label { display:block; font-size:.78rem; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em; }
+    select, input { width:100%; padding:11px 14px; border-radius:12px; border:1px solid var(--border); background:rgba(9,13,24,.85); color:var(--text); font-size:.95rem; outline:none; }
+    select:focus, input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px rgba(6,182,212,.18); }
+    .btn-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    button { flex:1; padding:12px 16px; border-radius:12px; border:none; font-weight:700; font-size:.95rem; cursor:pointer; transition:transform .15s,box-shadow .2s; }
+    button:active { transform:scale(.98); }
+    .btn-primary { background:linear-gradient(135deg,var(--emerald),var(--cyan)); color:#041311; box-shadow:0 0 22px rgba(16,185,129,.35); }
+    .btn-secondary { background:rgba(255,255,255,.07); color:var(--text); border:1px solid var(--border); }
+    #statusMsg { margin-top:12px; font-size:.85rem; color:#6ee7b7; text-align:center; }
+    .fixtures-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; margin-top:12px; }
+    .fixture-pill { padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid var(--border); cursor:pointer; font-size:.85rem; transition:border-color .2s,background .2s; }
+    .fixture-pill:hover { border-color:var(--emerald); background:rgba(16,185,129,.1); }
+    .fixture-date { font-size:.72rem; color:var(--muted); margin-top:3px; }
+    .hero-score { text-align:center; padding:18px; border-radius:16px; background:linear-gradient(135deg,rgba(16,185,129,.14),rgba(139,92,246,.16)); border:1px solid rgba(110,231,183,.35); margin-bottom:18px; }
+    .hero-score .big { font-size:2.2rem; font-weight:900; color:#fff; letter-spacing:.03em; text-shadow:0 0 20px rgba(16,185,129,.6); }
+    .elo-row { display:flex; justify-content:space-between; font-size:.82rem; color:#a78bfa; margin-top:8px; gap:8px; flex-wrap:wrap; }
+    .prob-bars { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+    .prob-box { background:rgba(0,0,0,.35); border:1px solid var(--border); border-radius:12px; padding:12px; text-align:center; }
+    .prob-box .val { font-size:1.35rem; font-weight:800; color:#6ee7b7; }
+    .prob-box .lbl { font-size:.75rem; color:var(--muted); margin-top:3px; }
+    .markets-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-bottom:16px; }
+    .market-pill { padding:12px 14px; border-radius:12px; background:rgba(6,182,212,.1); border:1px solid rgba(6,182,212,.3); display:flex; justify-content:space-between; align-items:center; font-size:.88rem; gap:8px; }
+    .scores-chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; margin-bottom:16px; }
+    .chip { padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid var(--border); font-size:.82rem; }
+    .section-title { font-size:.95rem; font-weight:700; margin-bottom:10px; color:#e5e7eb; display:flex; align-items:center; gap:6px; }
+    .list-item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); margin-bottom:8px; font-size:.85rem; }
+    .tag-exact { background:rgba(16,185,129,.2); color:#6ee7b7; border:1px solid rgba(16,185,129,.4); padding:3px 8px; border-radius:8px; font-size:.75rem; font-weight:700; }
+    .tag-hit { background:rgba(6,182,212,.2); color:#67e8f9; border:1px solid rgba(6,182,212,.4); padding:3px 8px; border-radius:8px; font-size:.75rem; font-weight:700; }
+    .tag-miss { background:rgba(239,68,68,.18); color:#fca5a5; border:1px solid rgba(239,68,68,.35); padding:3px 8px; border-radius:8px; font-size:.75rem; font-weight:700; }
+    .tag-pending { background:rgba(139,92,246,.2); color:#c4b5fd; border:1px solid rgba(139,92,246,.4); padding:3px 8px; border-radius:8px; font-size:.75rem; }
+    .ev-good { color:#6ee7b7; font-weight:700; }
+    .ev-bad { color:#fca5a5; }
+    .sub { font-size:.75rem; color:var(--muted); margin-top:3px; }
   </style>
 </head>
 <body>
   <div class="aura-orb orb-1"></div>
   <div class="aura-orb orb-2"></div>
   <div class="aura-orb orb-3"></div>
-
   <div class="container">
     <header>
-      <div class="badge-top">⚡ Dixon-Coles + Elo + H2H Engine</div>
+      <div class="badge-top">Dixon-Coles + Elo + H2H Engine</div>
       <h1>Saibot Predictor</h1>
-      <p class="subtitle">Calibrated Goal Probabilities • Opponent Elo • Live Evidence Log</p>
+      <p class="subtitle">Calibrated Goal Probabilities • Opponent Elo • Live Evidence Log (EAT)</p>
     </header>
 
     <div class="card">
@@ -208,26 +76,23 @@
             {% endfor %}
           </select>
         </div>
-
         <div>
           <label>Home Team</label>
-          <select id="homeSelect">
-            {% for t in teams %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
-          </select>
+          <select id="homeSelect">{% for t in teams %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
         </div>
-
         <div>
           <label>Away Team</label>
-          <select id="awaySelect">
-            {% for t in teams %}<option value="{{ t }}" {% if loop.index == 2 %}selected{% endif %}>{{ t }}</option>{% endfor %}
-          </select>
+          <select id="awaySelect">{% for t in teams %}<option value="{{ t }}" {% if loop.index == 2 %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
         </div>
+        <div><label>Over 2.5 Odds</label><input id="oddsO25" type="number" step="0.01" min="1.01" placeholder="1.90" /></div>
+        <div><label>Under 2.5 Odds</label><input id="oddsU25" type="number" step="0.01" min="1.01" placeholder="1.95" /></div>
+        <div><label>BTTS Yes Odds</label><input id="oddsBttsYes" type="number" step="0.01" min="1.01" placeholder="1.80" /></div>
+        <div><label>BTTS No Odds</label><input id="oddsBttsNo" type="number" step="0.01" min="1.01" placeholder="2.00" /></div>
       </div>
-
       <div class="btn-row">
-        <button class="btn-primary" onclick="runPredict()">🔮 Analyze Match</button>
-        <button class="btn-secondary" onclick="refreshData()">🔄 Refresh & Verify</button>
-        <button class="btn-secondary" onclick="loadFixtures()">📅 Upcoming Fixtures</button>
+        <button class="btn-primary" onclick="runPredict()">Analyze Match</button>
+        <button class="btn-secondary" onclick="refreshRatings()">Refresh &amp; Verify</button>
+        <button class="btn-secondary" onclick="loadFixtures()">Upcoming Fixtures</button>
       </div>
       <div id="statusMsg"></div>
       <div id="fixturesBox" class="fixtures-grid"></div>
@@ -236,175 +101,175 @@
     <div id="resultCard" class="card" style="display:none;"></div>
 
     <div class="card">
-      <div class="section-title">🧾 Verified Prediction Evidence (Track Record)</div>
-      <div id="evidenceList">
+      <div class="section-title">Verified Prediction Evidence (Track Record)</div>
+      <div id="accuracySummary" class="sub" style="margin-bottom:12px;">
+        Saved: <strong>{{ summary.total }}</strong> • 1X2: <strong>{{ summary.result_hits }}W / {{ summary.result_misses }}L</strong> • O/U 2.5: <strong>{{ summary.ou25_hits }}W / {{ summary.ou25_misses }}L</strong>
+      </div>
+      <div id="logsList">
         {% for item in logs %}
           <div class="list-item">
             <div>
-              <strong>{{ item.home }} vs {{ item.away }}</strong> <span style="color:var(--muted);font-size:0.75rem;">({{ item.league }})</span><br/>
-              <span style="color:var(--muted);font-size:0.78rem;">Pred: <strong>{{ item.predicted_score }}</strong> ({{ item.probs }}) {% if item.actual_score %} • Actual: <strong>{{ item.actual_score }}</strong>{% endif %}</span>
+              <strong>{{ item.home }} vs {{ item.away }}</strong> ({{ item.league }})
+              <div class="sub">Pred: <strong>{{ item.predicted_score }}</strong> ({{ item.probs }}){% if item.actual_score %} • Actual: <strong>{{ item.actual_score }}</strong>{% endif %}</div>
+              <div class="sub">{{ item.match_date or '—' }} • Saved {{ item.saved_at or item.timestamp }}{% if item.locked %} • Locked{% endif %}</div>
             </div>
-            <div>
-              {% if item.status == 'EXACT' %}<span class="tag-exact">🎯 EXACT HIT</span>
-              {% elif item.status == 'HIT' %}<span class="tag-hit">✅ OUTCOME HIT</span>
-              {% elif item.status == 'MISS' %}<span class="tag-miss">❌ MISSED</span>
-              {% else %}<span class="tag-pending">⏳ PENDING</span>{% endif %}
-            </div>
+            <span class="tag-{{ (item.status or 'pending')|lower }}">{{ item.status }}</span>
           </div>
         {% endfor %}
       </div>
     </div>
   </div>
 
-  <script>
-    let currentPred = null;
+  
+   <script>
+    let kickoffUtc = null;
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function pill(k, v) {
+      return '<div class="market-pill"><span>' + k + '</span><strong>' + v + '</strong></div>';
+    }
+    function edge(v) {
+      if (v === null || v === undefined) return "Enter odds";
+      var cls = v >= 0 ? "ev-good" : "ev-bad";
+      return '<span class="' + cls + '">' + (v > 0 ? "+" : "") + v + '%</span>';
+    }
+
+    $("homeSelect").onchange = function () { kickoffUtc = null; };
+    $("awaySelect").onchange = function () { kickoffUtc = null; };
+
+    function renderSummary(s) {
+      if (!s) return;
+      $("accuracySummary").innerHTML =
+        "Saved: <strong>" + s.total + "</strong> • " +
+        "1X2: <strong>" + s.result_hits + "W / " + s.result_misses + "L</strong> • " +
+        "O/U 2.5: <strong>" + s.ou25_hits + "W / " + s.ou25_misses + "L</strong>";
+    }
 
     function renderLogs(logs) {
-      if (!logs) return;
-      const box = document.getElementById("evidenceList");
-      box.innerHTML = logs.map(item => {
-        let badge = `<span class="tag-pending">⏳ PENDING</span>`;
-        if (item.status === "EXACT") badge = `<span class="tag-exact">🎯 EXACT HIT</span>`;
-        else if (item.status === "HIT") badge = `<span class="tag-hit">✅ OUTCOME HIT</span>`;
-        else if (item.status === "MISS") badge = `<span class="tag-miss">❌ MISSED</span>`;
-        const actual = item.actual_score ? ` • Actual: <strong>${item.actual_score}</strong>` : "";
-        return `<div class="list-item">
-          <div>
-            <strong>${item.home} vs ${item.away}</strong> <span style="color:var(--muted);font-size:0.75rem;">(${item.league})</span><br/>
-            <span style="color:var(--muted);font-size:0.78rem;">Pred: <strong>${item.predicted_score}</strong> (${item.probs})${actual}</span>
-          </div>
-          <div>${badge}</div>
-        </div>`;
+      var list = logs || [];
+      $("logsList").innerHTML = list.map(function (x) {
+        var st = String(x.status || "pending").toLowerCase();
+        var actual = x.actual_score ? " • Actual: <strong>" + esc(x.actual_score) + "</strong>" : "";
+        var locked = x.locked ? " • Locked" : "";
+        return (
+          '<div class="list-item"><div>' +
+          '<strong>' + esc(x.home) + ' vs ' + esc(x.away) + '</strong> (' + esc(x.league) + ')' +
+          '<div class="sub">Pred: <strong>' + esc(x.predicted_score) + '</strong> (' + esc(x.probs) + ')' + actual + '</div>' +
+          '<div class="sub">' + esc(x.match_date || "—") + ' • Saved ' + esc(x.saved_at || x.timestamp) + locked + '</div>' +
+          '</div><span class="tag-' + esc(st) + '">' + esc(x.status) + '</span></div>'
+        );
       }).join("");
     }
 
-    async function refreshData() {
-      const league = document.getElementById("leagueSelect").value;
-      const msg = document.getElementById("statusMsg");
-      msg.textContent = "Fetching latest matches, recalculating Elo & verifying predictions...";
-      const res = await fetch("/refresh", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({league})
-      });
-      const data = await res.json();
-      if (data.error) { msg.textContent = "Error: " + data.error; return; }
-      msg.textContent = data.status;
-      if (data.logs) renderLogs(data.logs);
-      setTimeout(() => window.location = "/?league=" + league, 1200);
-    }
-
     async function loadFixtures() {
-      const league = document.getElementById("leagueSelect").value;
-      const box = document.getElementById("fixturesBox");
-      box.innerHTML = "<div style='color:var(--muted);font-size:0.85rem;'>Loading fixtures...</div>";
-      const res = await fetch("/fixtures?league=" + league);
-      const list = await res.json();
-      if (list.error) { box.innerHTML = list.error; return; }
-      if (!list.length) { box.innerHTML = "<div style='color:var(--muted);font-size:0.85rem;'>No upcoming fixtures found.</div>"; return; }
-      box.innerHTML = list.map(f => `
-        <div class="fixture-pill" onclick="pickFixture('${f.home.replace(/'/g,"\\'")}', '${f.away.replace(/'/g,"\\'")}')">
-          <div><strong>${f.home}</strong> vs <strong>${f.away}</strong></div>
-          <div class="fixture-date">${f.date}</div>
-        </div>
-      `).join("");
+      $("statusMsg").textContent = "Loading fixtures...";
+      try {
+        var res = await fetch("/fixtures?league=" + encodeURIComponent($("leagueSelect").value));
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load fixtures");
+        $("fixturesBox").innerHTML = data.map(function (f) {
+          var live = f.is_live ? ' <span class="tag-miss">LIVE</span>' : "";
+          return (
+            '<div class="fixture-pill" data-h="' + esc(f.home) + '" data-a="' + esc(f.away) + '" data-k="' + esc(f.kickoff_utc || "") + '">' +
+            '<div><strong>' + esc(f.home) + '</strong> vs <strong>' + esc(f.away) + '</strong>' + live + '</div>' +
+            '<div class="fixture-date">' + esc(f.date) + '</div></div>'
+          );
+        }).join("");
+        $("fixturesBox").querySelectorAll(".fixture-pill").forEach(function (el) {
+          el.onclick = function () {
+            $("homeSelect").value = el.dataset.h;
+            $("awaySelect").value = el.dataset.a;
+            kickoffUtc = el.dataset.k || null;
+            runPredict();
+          };
+        });
+        $("statusMsg").textContent = data.length ? "Loaded " + data.length + " fixture(s)." : "No fixtures found.";
+      } catch (e) {
+        $("statusMsg").textContent = e.message;
+      }
     }
 
-    function pickFixture(home, away) {
-      document.getElementById("homeSelect").value = home;
-      document.getElementById("awaySelect").value = away;
-      runPredict();
+    async function refreshRatings() {
+      $("statusMsg").textContent = "Refreshing ratings & verifying picks...";
+      try {
+        var res = await fetch("/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ league: $("leagueSelect").value })
+        });
+        var d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Refresh failed");
+        $("statusMsg").textContent = d.status;
+        renderLogs(d.logs);
+        renderSummary(d.summary);
+      } catch (e) {
+        $("statusMsg").textContent = e.message;
+      }
     }
 
     async function runPredict() {
-      const league = document.getElementById("leagueSelect").value;
-      const home = document.getElementById("homeSelect").value;
-      const away = document.getElementById("awaySelect").value;
-      const msg = document.getElementById("statusMsg");
-      msg.textContent = "";
+      $("statusMsg").textContent = "Running Dixon-Coles engine...";
+      try {
+        var res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            league: $("leagueSelect").value,
+            home: $("homeSelect").value,
+            away: $("awaySelect").value,
+            kickoff_utc: kickoffUtc,
+            odds_over_25: $("oddsO25").value || null,
+            odds_under_25: $("oddsU25").value || null,
+            odds_btts_yes: $("oddsBttsYes").value || null,
+            odds_btts_no: $("oddsBttsNo").value || null
+          })
+        });
+        var d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Prediction failed");
+        $("statusMsg").textContent = "Updated: " + d.last_update;
 
-      const res = await fetch("/predict", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({league, home, away})
-      });
-      const d = await res.json();
-      if (d.error) { msg.textContent = d.error; return; }
-      currentPred = d;
-      renderLogs(d.logs);
+        var warn = d.low_data_warning
+          ? '<div class="list-item" style="border-color:rgba(245,158,11,.45);color:#fde68a;">' + esc(d.low_data_warning) + '</div>'
+          : "";
+        var chips = (d.top_scores || []).map(function (s) {
+          return '<span class="chip">' + esc(s.score) + ' • ' + s.prob + '%</span>';
+        }).join("");
+        var h2h = (d.h2h && d.h2h.length)
+          ? d.h2h.map(function (m) {
+              return '<div class="list-item"><span>' + esc(m.home) + ' vs ' + esc(m.away) + '</span><strong>' + m.hg + '-' + m.ag + ' • ' + esc(m.date) + '</strong></div>';
+            }).join("")
+          : '<div class="sub">No recent league H2H in cache.</div>';
 
-      const h2hHtml = (d.h2h && d.h2h.length)
-        ? d.h2h.map(m => `<div class="list-item"><span>${m.date} • <strong>${m.home}</strong> ${m.hg} - ${m.ag} <strong>${m.away}</strong></span></div>`).join("")
-        : `<div style="color:var(--muted);font-size:0.82rem;">No recent direct meetings in current dataset.</div>`;
+        var card = $("resultCard");
+        card.style.display = "block";
+        card.innerHTML = [
+          warn,
+          '<div class="hero-score"><div class="sub">' + esc(d.home) + ' vs ' + esc(d.away) + '</div><div class="big">' + esc(d.most_likely_score) + '</div><div class="elo-row"><span>xG ' + d.home_xg + '-' + d.away_xg + '</span><span>Elo ' + d.home_elo + ' vs ' + d.away_elo + '</span><span>' + d.home_matches + ' vs ' + d.away_matches + ' matches</span></div></div>',
+          '<div class="prob-bars"><div class="prob-box"><div class="val">' + d.home_win_pct + '%</div><div class="lbl">' + esc(d.home) + '</div></div><div class="prob-box"><div class="val">' + d.draw_pct + '%</div><div class="lbl">Draw</div></div><div class="prob-box"><div class="val">' + d.away_win_pct + '%</div><div class="lbl">' + esc(d.away) + '</div></div></div>',
+          '<div class="markets-row">' + pill("2.5 Line Pick", esc(d.best_goal_pick)) + pill("Model Lean", esc(d.goal_conf)) + pill("O1.5 / U3.5", d.over_15_pct + "% / " + d.under_35_pct + "%") + pill("BTTS Y / N", d.btts_pct + "% / " + d.btts_no_pct + "%") + '</div>',
+          '<div class="sub" style="margin:-6px 0 16px;">' + esc(d.main_25_note) + '</div>',
+          '<div class="section-title">First Half Estimate</div>',
+          '<div class="prob-bars"><div class="prob-box"><div class="val">' + d.ht.home_win_pct + '%</div><div class="lbl">1H Home</div></div><div class="prob-box"><div class="val">' + d.ht.draw_pct + '%</div><div class="lbl">1H Draw</div></div><div class="prob-box"><div class="val">' + d.ht.away_win_pct + '%</div><div class="lbl">1H Away</div></div></div>',
+          '<div class="markets-row">' + pill("1H Over 0.5", d.ht.over_05_pct + "%") + pill("1H Over 1.5", d.ht.over_15_pct + "%") + '</div>',
+          '<div class="section-title">Bookmaker Edge</div>',
+          '<div class="markets-row">' + pill("Over 2.5", edge(d.edges.over_25)) + pill("Under 2.5", edge(d.edges.under_25)) + pill("BTTS Yes", edge(d.edges.btts_yes)) + pill("BTTS No", edge(d.edges.btts_no)) + '</div>',
+          '<div class="section-title">Top Scorelines</div>',
+          '<div class="scores-chips">' + chips + '</div>',
+          '<div class="section-title">Head-to-Head</div>',
+          h2h
+        ].join("");
 
-      const card = document.getElementById("resultCard");
-      card.style.display = "block";
-      card.innerHTML = `
-        <div class="hero-score">
-          <div style="font-size:0.8rem;color:#6ee7b7;text-transform:uppercase;letter-spacing:0.06em;">Most Likely Scoreline</div>
-          <div class="big">${d.home} ${d.most_likely_score} ${d.away}</div>
-          <div style="font-size:0.85rem;color:var(--muted);margin-top:4px;">Expected Goals (xG): <strong>${d.home_xg}</strong> — <strong>${d.away_xg}</strong></div>
-          <div class="elo-row">
-            <span>🛡️ ${d.home} Elo: <strong>${d.home_elo}</strong></span>
-            <span>⚔️ ${d.away} Elo: <strong>${d.away_elo}</strong></span>
-          </div>
-        </div>
-
-        <div class="prob-bars">
-          <div class="prob-box"><div class="val">${d.home_win_pct}%</div><div class="lbl">${d.home} (1)</div></div>
-          <div class="prob-box"><div class="val">${d.draw_pct}%</div><div class="lbl">Draw (X)</div></div>
-          <div class="prob-box"><div class="val">${d.away_win_pct}%</div><div class="lbl">${d.away} (2)</div></div>
-        </div>
-
-        <div style="text-align:center;margin-bottom:10px;font-size:0.82rem;font-weight:700;color:#67e8f9;">
-          ${d.goal_conf} • Strongest Line: ${d.best_goal_pick}
-        </div>
-        <div class="markets-row">
-          <div class="market-pill"><span>⚽ Over 2.5 / Under 2.5</span><strong>${d.over_25_pct}% / ${d.under_25_pct}%</strong></div>
-          <div class="market-pill"><span>🔥 Both Teams Score</span><strong>${d.btts_pct}%</strong></div>
-          <div class="market-pill"><span>📈 Over 1.5 Goals</span><strong>${d.over_15_pct}%</strong></div>
-          <div class="market-pill"><span>🛡️ Under 3.5 Goals</span><strong>${d.under_35_pct}%</strong></div>
-        </div>
-
-        <div style="margin-bottom:16px;">
-          <div class="section-title">🎯 Top 5 Exact Score Probabilities</div>
-          <div class="scores-chips">
-            ${d.top_scores.map(s => `<div class="chip"><strong>${s.score}</strong> (${s.prob}%)</div>`).join("")}
-          </div>
-        </div>
-
-        <div style="margin-bottom:16px;">
-          <div class="section-title">🆚 Recent Head-to-Head (H2H)</div>
-          ${h2hHtml}
-        </div>
-
-        <div>
-          <div class="section-title">💎 Bookmaker Value (EV) Checker</div>
-          <div class="ev-grid">
-            <input type="number" step="0.01" id="oddH" placeholder="1 (${d.home})" oninput="calcEV()">
-            <input type="number" step="0.01" id="oddD" placeholder="X (Draw)" oninput="calcEV()">
-            <input type="number" step="0.01" id="oddA" placeholder="2 (${d.away})" oninput="calcEV()">
-          </div>
-          <div id="evResult" style="margin-top:8px;font-size:0.85rem;color:var(--muted);">Enter decimal odds to check mathematical edge.</div>
-        </div>
-      `;
-    }
-
-    function calcEV() {
-      if (!currentPred) return;
-      const checks = [
-        { label: currentPred.home + " (1)", prob: currentPred.home_win_pct / 100, odd: parseFloat(document.getElementById("oddH").value) },
-        { label: "Draw (X)", prob: currentPred.draw_pct / 100, odd: parseFloat(document.getElementById("oddD").value) },
-        { label: currentPred.away + " (2)", prob: currentPred.away_win_pct / 100, odd: parseFloat(document.getElementById("oddA").value) }
-      ];
-      let out = "";
-      checks.forEach(c => {
-        if (c.odd > 1) {
-          const ev = ((c.prob * c.odd) - 1) * 100;
-          out += `<div>${c.label} @ ${c.odd}: <span class="${ev > 0 ? 'ev-good' : 'ev-bad'}">${ev > 0 ? '+' : ''}${ev.toFixed(1)}% (${ev > 0 ? '✅ VALUE' : '❌ TRAP'})</span></div>`;
-        }
-      });
-      document.getElementById("evResult").innerHTML = out || "Enter valid odds.";
+        renderLogs(d.logs);
+        renderSummary(d.summary);
+      } catch (e) {
+        $("statusMsg").textContent = e.message;
+      }
     }
   </script>
 </body>

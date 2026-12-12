@@ -35,7 +35,6 @@ def expected_goals(data, home, away, h2h_list=None):
     hxg = th["attack_home"] * ta["defense_away"] * data["league_avg_home_goals"]
     axg = ta["attack_away"] * th["defense_home"] * data["league_avg_away_goals"]
 
-    # Damped opponent-adjusted Elo modifier
     home_elo = th.get("elo", 1500)
     away_elo = ta.get("elo", 1500)
     elo_diff = home_elo - away_elo
@@ -43,7 +42,6 @@ def expected_goals(data, home, away, h2h_list=None):
     hxg *= elo_factor
     axg /= elo_factor
 
-    # Subtle Head-to-Head (H2H) edge
     if h2h_list:
         h_pts, a_pts = 0.0, 0.0
         for m in h2h_list:
@@ -58,7 +56,6 @@ def expected_goals(data, home, away, h2h_list=None):
         hxg *= (1.0 + 0.03 * edge)
         axg *= (1.0 - 0.03 * edge)
 
-    # Cap extreme xG values to prevent unrealistic goal spikes
     return max(0.30, min(hxg, 3.10)), max(0.25, min(axg, 2.85))
 
 
@@ -77,7 +74,22 @@ def score_matrix(hxg, axg, rho=-0.11, max_goals=7):
     return [[cell / total_prob for cell in row] for row in raw]
 
 
-def predict(data, home, away):
+def implied_edge(model_prob, decimal_odds):
+    if not decimal_odds or decimal_odds <= 1.0:
+        return None
+    fair_prob = 1.0 / decimal_odds
+    return round((model_prob - fair_prob) * 100, 1)
+
+
+def _float(val):
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return None
+
+
+def predict(data, home, away, odds=None):
+    odds = odds or {}
     comp = data.get("competition", "PL")
     rho = LEAGUE_RHO.get(comp, -0.11)
     h2h_list = fd.get_h2h(data, home, away)
@@ -89,29 +101,48 @@ def predict(data, home, away):
     draw = sum(matrix[i][i] for i in range(n))
     away_win = sum(matrix[i][j] for i in range(n) for j in range(n) if i < j)
 
-    mat_o25 = sum(matrix[i][j] for i in range(n) for j in range(n) if (i + j) > 2)
-    mat_btts = sum(matrix[i][j] for i in range(n) for j in range(n) if i > 0 and j > 0)
     over_15 = sum(matrix[i][j] for i in range(n) for j in range(n) if (i + j) > 1)
+    over_25 = sum(matrix[i][j] for i in range(n) for j in range(n) if (i + j) > 2)
     under_35 = sum(matrix[i][j] for i in range(n) for j in range(n) if (i + j) <= 3)
+    btts_yes = sum(matrix[i][j] for i in range(n) for j in range(n) if i > 0 and j > 0)
 
-    # Blend matrix goal probabilities with historical team rates if available
-    th, ta = data["teams"][home], data["teams"][away]
-    team_o25 = (th.get("hist_o25", mat_o25) + ta.get("hist_o25", mat_o25)) / 2.0
-    team_btts = (th.get("hist_btts", mat_btts) + ta.get("hist_btts", mat_btts)) / 2.0
-    over_25 = 0.80 * mat_o25 + 0.20 * team_o25
-    btts_yes = 0.80 * mat_btts + 0.20 * team_btts
+    ht_matrix = score_matrix(hxg * 0.45, axg * 0.45, rho=rho, max_goals=5)
+    hn = len(ht_matrix)
+    ht_home = sum(ht_matrix[i][j] for i in range(hn) for j in range(hn) if i > j)
+    ht_draw = sum(ht_matrix[i][i] for i in range(hn))
+    ht_away = sum(ht_matrix[i][j] for i in range(hn) for j in range(hn) if i < j)
+    ht_o05 = sum(ht_matrix[i][j] for i in range(hn) for j in range(hn) if (i + j) > 0)
+    ht_o15 = sum(ht_matrix[i][j] for i in range(hn) for j in range(hn) if (i + j) > 1)
 
     o25_pct = round(over_25 * 100, 1)
     u25_pct = round((1.0 - over_25) * 100, 1)
-    edge_strength = abs(o25_pct - 50.0)
-    if edge_strength >= 14.0:
-        goal_conf = "🟢 HIGH CONFIDENCE"
-    elif edge_strength >= 7.5:
-        goal_conf = "🟡 MODERATE EDGE"
+    lean_strength = abs(o25_pct - 50.0)
+    if lean_strength >= 14.0:
+        goal_lean = "🟢 High confidence (model lean)"
+    elif lean_strength >= 7.5:
+        goal_lean = "🟡 Moderate model lean"
     else:
-        goal_conf = "🔴 COIN-FLIP / SKIP GOALS"
+        goal_lean = "🔴 Coin-flip / skip goals"
 
-    best_goal_pick = f"Over 2.5 ({o25_pct}%)" if o25_pct >= 50 else f"Under 2.5 ({u25_pct}%)"
+    main_25_pick = f"Over 2.5 ({o25_pct}%)" if o25_pct >= 50.0 else f"Under 2.5 ({u25_pct}%)"
+    main_25_note = "Picked on the standard 2.5 line; safer lines like Over 1.5 always carry higher hit rates."
+
+    th, ta = data["teams"][home], data["teams"][away]
+    home_matches = th.get("matches", 0)
+    away_matches = ta.get("matches", 0)
+    min_matches = min(home_matches, away_matches)
+    low_data_warning = (
+        f"Low sample ({home_matches} vs {away_matches} matches) — ratings can swing."
+        if min_matches < 8
+        else None
+    )
+
+    edges = {
+        "over_25": implied_edge(over_25, odds.get("over_25")),
+        "under_25": implied_edge(1.0 - over_25, odds.get("under_25")),
+        "btts_yes": implied_edge(btts_yes, odds.get("btts_yes")),
+        "btts_no": implied_edge(1.0 - btts_yes, odds.get("btts_no")),
+    }
 
     scores = [{"score": f"{i}-{j}", "prob": matrix[i][j]} for i in range(n) for j in range(n)]
     scores.sort(key=lambda s: s["prob"], reverse=True)
@@ -122,18 +153,31 @@ def predict(data, home, away):
         "away": away,
         "home_elo": th.get("elo", 1500),
         "away_elo": ta.get("elo", 1500),
+        "home_matches": home_matches,
+        "away_matches": away_matches,
+        "low_data_warning": low_data_warning,
         "home_xg": round(hxg, 2),
         "away_xg": round(axg, 2),
         "home_win_pct": round(home_win * 100, 1),
         "draw_pct": round(draw * 100, 1),
         "away_win_pct": round(away_win * 100, 1),
+        "ht": {
+            "home_win_pct": round(ht_home * 100, 1),
+            "draw_pct": round(ht_draw * 100, 1),
+            "away_win_pct": round(ht_away * 100, 1),
+            "over_05_pct": round(ht_o05 * 100, 1),
+            "over_15_pct": round(ht_o15 * 100, 1),
+        },
         "over_15_pct": round(over_15 * 100, 1),
         "over_25_pct": o25_pct,
         "under_25_pct": u25_pct,
         "under_35_pct": round(under_35 * 100, 1),
         "btts_pct": round(btts_yes * 100, 1),
-        "best_goal_pick": best_goal_pick,
-        "goal_conf": goal_conf,
+        "btts_no_pct": round((1.0 - btts_yes) * 100, 1),
+        "best_goal_pick": main_25_pick,
+        "main_25_note": main_25_note,
+        "goal_conf": goal_lean,
+        "edges": edges,
         "top_scores": top,
         "most_likely_score": top[0]["score"],
         "h2h": h2h_list,
@@ -148,18 +192,20 @@ def index():
         comp = "PL"
     data = fd.load_data(comp)
     logs = fd.load_predictions_log()
+    summary = fd.summarize_accuracy(logs)
     return render_template(
         "index.html",
         leagues=fd.LEAGUES,
         selected_league=comp,
         teams=sorted(data["teams"].keys()),
         logs=logs,
+        summary=summary,
     )
 
 
 @app.route("/predict", methods=["POST"])
 def api_predict():
-    d = request.get_json()
+    d = request.get_json() or {}
     comp = d.get("league", "PL")
     home, away = d.get("home"), d.get("away")
     if home == away:
@@ -167,9 +213,17 @@ def api_predict():
     data = fd.load_data(comp)
     if home not in data["teams"] or away not in data["teams"]:
         return jsonify({"error": "Click 'Refresh & Verify' first to load teams for this league."}), 400
-    result = predict(data, home, away)
-    fd.log_prediction(comp, home, away, result)
-    result["logs"] = fd.load_predictions_log()
+    odds = {
+        "over_25": _float(d.get("odds_over_25")),
+        "under_25": _float(d.get("odds_under_25")),
+        "btts_yes": _float(d.get("odds_btts_yes")),
+        "btts_no": _float(d.get("odds_btts_no")),
+    }
+    result = predict(data, home, away, odds=odds)
+    fd.log_prediction(comp, home, away, result, kickoff_utc=d.get("kickoff_utc"))
+    logs = fd.load_predictions_log()
+    result["logs"] = logs
+    result["summary"] = fd.summarize_accuracy(logs)
     return jsonify(result)
 
 
@@ -179,7 +233,8 @@ def api_refresh():
     comp = d.get("league", "PL")
     try:
         status = fd.update_team_ratings(comp)
-        return jsonify({"status": status, "logs": fd.load_predictions_log()})
+        logs = fd.load_predictions_log()
+        return jsonify({"status": status, "logs": logs, "summary": fd.summarize_accuracy(logs)})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
