@@ -349,7 +349,12 @@ def get_upcoming_fixtures(comp="PL"):
         if home not in data["teams"] or away not in data["teams"]:
             continue
         kickoff_dt = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00"))
-        is_live = status in ("IN_PLAY", "PAUSED") or (status in ("SCHEDULED", "TIMED") and now >= kickoff_dt)
+        elapsed_min = (now - kickoff_dt).total_seconds() / 60.0
+
+        if status in ("SCHEDULED", "TIMED") and elapsed_min > 135:
+            continue
+
+        is_live = status in ("IN_PLAY", "PAUSED") or (0 <= elapsed_min <= 135)
         fixtures.append(
             {
                 "home": home,
