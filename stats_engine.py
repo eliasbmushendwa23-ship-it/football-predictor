@@ -8,12 +8,13 @@ import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 LEAGUE_CSV_MAP = {
-    "PL": ["2627/E0.csv", "2526/E0.csv"],   # Premier League
-    "PD": ["2627/SP1.csv", "2526/SP1.csv"], # La Liga
-    "BL1": ["2627/D1.csv", "2526/D1.csv"],  # Bundesliga
-    "SA": ["2627/I1.csv", "2526/I1.csv"],   # Serie A
-    "FL1": ["2627/F1.csv", "2526/F1.csv"],  # Ligue 1
+    "PL": ["2627/E0.csv", "2526/E0.csv", "2425/E0.csv"],
+    "PD": ["2627/SP1.csv", "2526/SP1.csv", "2425/SP1.csv"],
+    "BL1": ["2627/D1.csv", "2526/D1.csv", "2425/D1.csv"],
+    "SA": ["2627/I1.csv", "2526/I1.csv", "2425/I1.csv"],
+    "FL1": ["2627/F1.csv", "2526/F1.csv", "2425/F1.csv"],
 }
+CSV_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"}
 
 TEAM_ALIASES = {
     "man united": "man united",
@@ -36,7 +37,7 @@ TEAM_ALIASES = {
     "ipswich town": "ipswich",
     "leeds united": "leeds",
     "coventry city": "coventry",
-    "hull city": "hull",
+    "hull city": "hull", "sunderland": "sunderland", "burnley": "burnley", "sheffield united": "sheffield united", "luton town": "luton",
     "como 1907": "como",
     "venezia": "venezia",
     "atletico madrid": "ath madrid",
@@ -98,7 +99,7 @@ def fetch_league_rows(comp_code: str) -> list:
     for path in LEAGUE_CSV_MAP[comp_code]:
         url = f"https://football-data.co.uk{path}"
         try:
-            resp = requests.get(url, timeout=10, verify=False)
+            resp = requests.get(url, headers=CSV_HEADERS, timeout=10, verify=False)
             if resp.status_code == 200 and "HomeTeam" in resp.text:
                 reader = csv.DictReader(io.StringIO(resp.text.lstrip("\ufeff")))
                 rows = []
