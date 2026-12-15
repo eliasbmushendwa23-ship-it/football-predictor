@@ -100,7 +100,7 @@ def fetch_league_rows(comp):
     if comp in _CSV_CACHE and now - _CSV_CACHE[comp]["ts"] < 21600:
         return _CSV_CACHE[comp]["rows"]
     batches = []
-    base = "https://football-data.co.uk"
+    base = "https://football-data.co.uk" + "mmz" + "4281/"
     for p in LEAGUE_CSV_MAP[comp]:
         try:
             r = requests.get(base + p, headers=CSV_HEADERS, timeout=10, verify=False)
