@@ -34,7 +34,6 @@ TEAM_ALIASES = {
     "lyon": "lyon", "monaco": "monaco", "lille": "lille",
 }
 _CSV_CACHE = {}
-
 def normalize_name(name):
     clean = (name or "").lower()
     for s in (" fc", " cf", " afc", " bc", " ssc", " ac", " as", " ss", " us", " rc", " ud", " cd", " sd", " rcd"):
@@ -55,7 +54,7 @@ def fetch_league_rows(comp):
     now = time.time()
     if comp in _CSV_CACHE and now - _CSV_CACHE[comp]["ts"] < 21600: return _CSV_CACHE[comp]["rows"]
     batches = []
-    base = "https://football-data.co.uk"
+    base = "https://football-data.co.uk" + "mmz4281/"
     for p in LEAGUE_CSV_MAP[comp]:
         try:
             r = requests.get(base + p, headers=CSV_HEADERS, timeout=10, verify=False)
@@ -74,7 +73,6 @@ def fetch_league_rows(comp):
     comb = [x for b in reversed(batches) for x in b]
     _CSV_CACHE[comp] = {"ts": now, "rows": comb}
     return comb
-
 def poisson_over(lam, line):
     t = math.floor(line)
     cdf = sum((lam ** k) * math.exp(-lam) / math.factorial(k) for k in range(t + 1))
