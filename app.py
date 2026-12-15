@@ -139,7 +139,7 @@ def predict(data, home, away, odds=None):
     )
 
     edges = {
-        "over_25": implied_edge(over_25, odds.get("over_25")),
+        "home": implied_edge(home_win, odds.get("home")), "draw": implied_edge(draw, odds.get("draw")), "away": implied_edge(away_win, odds.get("away")), "over_25": implied_edge(over_25, odds.get("over_25")),
         "under_25": implied_edge(1.0 - over_25, odds.get("under_25")),
         "btts_yes": implied_edge(btts_yes, odds.get("btts_yes")),
         "btts_no": implied_edge(1.0 - btts_yes, odds.get("btts_no")),
@@ -152,7 +152,7 @@ def predict(data, home, away, odds=None):
     hw_pct = round(home_win * 100, 1)
     dr_pct = round(draw * 100, 1)
     aw_pct = round(away_win * 100, 1)
-    extended = se.predict_extended_markets(comp, home, away, hw_pct, dr_pct, aw_pct)
+    extended = se.predict_extended_markets(comp, home, away, hw_pct, dr_pct, aw_pct, home_xg, away_xg)
 
     return {
         "home": home,

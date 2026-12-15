@@ -83,10 +83,13 @@
           <label>Away Team</label>
           <select id="awaySelect">{% for t in teams %}<option value="{{ t }}" {% if loop.index == 2 %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
         </div>
-        <div><label>Over 2.5 Odds</label><input id="oddsO25" type="number" step="0.01" min="1.01" placeholder="1.90" /></div>
-        <div><label>Under 2.5 Odds</label><input id="oddsU25" type="number" step="0.01" min="1.01" placeholder="1.95" /></div>
-        <div><label>BTTS Yes Odds</label><input id="oddsBttsYes" type="number" step="0.01" min="1.01" placeholder="1.80" /></div>
-        <div><label>BTTS No Odds</label><input id="oddsBttsNo" type="number" step="0.01" min="1.01" placeholder="2.00" /></div>
+        <div><label>Home Odds (1)</label><input id="oddsHome" type="number" step="any" placeholder="2.10" /></div>
+        <div><label>Draw Odds (X)</label><input id="oddsDraw" type="number" step="any" placeholder="3.40" /></div>
+        <div><label>Away Odds (2)</label><input id="oddsAway" type="number" step="any" placeholder="3.50" /></div>
+        <div><label>Over 2.5 Odds</label><input id="oddsO25" type="number" step="0.01" placeholder="1.90" /></div>
+        <div><label>Under 2.5 Odds</label><input id="oddsU25" type="number" step="0.01" placeholder="1.95" /></div>
+        <div><label>BTTS Yes Odds</label><input id="oddsBttsYes" type="number" step="0.01" placeholder="1.80" /></div>
+        <div><label>BTTS No Odds</label><input id="oddsBttsNo" type="number" step="0.01" placeholder="2.00" /></div>
       </div>
       <div class="btn-row">
         <button class="btn-primary" onclick="runPredict()">Analyze Match</button>
@@ -230,51 +233,67 @@
       }
     }
 
+    function ouText(o) { return o ? ("O " + o.over + "% / U " + o.under + "%") : "—"; }
+    function secTitle(t) { return '<div class="section-title">' + t + '</div>'; }
+    function mRow(items) { return '<div class="markets-row">' + items.join("") + '</div>'; }
+    function pBox(v, l) { return '<div class="prob-box"><div class="val">' + v + '</div><div class="lbl">' + l + '</div></div>'; }
+
     function renderExtendedSection(d) {
-      var ext = d.extended || {};
-      var dc = ext.double_chance || {};
-      var dcHtml =
-        '<div class="section-title">Double Chance</div>' +
+      var ext = d.extended || {}, dc = ext.double_chance || {};
+      var h1g = ext.h1_goals || {}, h2g = ext.h2_goals || {};
+      var h1dc = h1g.double_chance || {}, h2dc = h2g.double_chance || {};
+
+      var topHtml = [
+        secTitle("Double Chance &amp; BTTS (Full Time)"),
         '<div class="prob-bars">' +
-          '<div class="prob-box"><div class="val">' + (dc["1X"] != null ? dc["1X"] + "%" : "—") + '</div><div class="lbl">1X (Home / Draw)</div></div>' +
-          '<div class="prob-box"><div class="val">' + (dc["X2"] != null ? dc["X2"] + "%" : "—") + '</div><div class="lbl">X2 (Draw / Away)</div></div>' +
-          '<div class="prob-box"><div class="val">' + (dc["12"] != null ? dc["12"] + "%" : "—") + '</div><div class="lbl">12 (Home / Away)</div></div>' +
-        '</div>';
+          pBox(dc["1X"] != null ? dc["1X"] + "%" : "—", "FT 1X (Home/Draw)") +
+          pBox(dc["X2"] != null ? dc["X2"] + "%" : "—", "FT X2 (Draw/Away)") +
+          pBox(dc["12"] != null ? dc["12"] + "%" : "—", "FT 12 (Home/Away)") +
+        '</div>',
+        mRow([pill("FT BTTS Yes", d.btts_pct + "%"), pill("FT BTTS No", d.btts_no_pct + "%")]),
+        secTitle("1st Half — Double Chance &amp; BTTS"),
+        mRow([
+          pill("1H 1X", h1dc["1X"] != null ? h1dc["1X"] + "%" : "—"),
+          pill("1H X2", h1dc["X2"] != null ? h1dc["X2"] + "%" : "—"),
+          pill("1H 12", h1dc["12"] != null ? h1dc["12"] + "%" : "—"),
+          pill("1H BTTS Y/N", h1g.btts_yes != null ? h1g.btts_yes + "% / " + h1g.btts_no + "%" : "—")
+        ]),
+        secTitle("2nd Half — Goals O/U, Double Chance &amp; BTTS"),
+        mRow([
+          pill("2H O/U 0.5", ouText({over: h2g.over_0_5, under: h2g.under_0_5})),
+          pill("2H O/U 1.5", ouText({over: h2g.over_1_5, under: h2g.under_1_5})),
+          pill("2H O/U 2.5", ouText({over: h2g.over_2_5, under: h2g.under_2_5}))
+        ]),
+        mRow([
+          pill("2H 1X", h2dc["1X"] != null ? h2dc["1X"] + "%" : "—"),
+          pill("2H X2", h2dc["X2"] != null ? h2dc["X2"] + "%" : "—"),
+          pill("2H 12", h2dc["12"] != null ? h2dc["12"] + "%" : "—"),
+          pill("2H BTTS Y/N", h2g.btts_yes != null ? h2g.btts_yes + "% / " + h2g.btts_no + "%" : "—")
+        ])
+      ].join("");
 
       if (ext.status !== "ok") {
-        return [
-          '<div class="section-title">Corners</div><div class="sub" style="margin-bottom:14px;">Not enough data</div>',
-          '<div class="section-title">Yellow Cards</div><div class="sub" style="margin-bottom:14px;">Not enough data</div>',
-          '<div class="section-title">Red Card</div><div class="sub" style="margin-bottom:14px;">Not enough data</div>',
-          '<div class="section-title">Shots on Target</div><div class="sub" style="margin-bottom:14px;">Not enough data</div>',
-          dcHtml
-        ].join("");
+        return topHtml + secTitle("Corners, Cards &amp; Shots on Target") + '<div class="sub">Not enough CSV stats</div>';
       }
 
       var c = ext.corners, yc = ext.yellow_cards, rc = ext.red_card, sot = ext.shots_on_target;
       return [
-        '<div class="section-title">Corners</div>',
-        '<div class="markets-row">' +
-          pill("Expected Total", c.expected_total) +
-          pill("Most Corners", esc(c.more_corners)) +
-          pill("Over 8.5", c.over_8_5 + "%") +
-          pill("Over 9.5", c.over_9_5 + "%") +
-          pill("Over 10.5", c.over_10_5 + "%") +
-        '</div>',
-        '<div class="section-title">Yellow Cards</div>',
-        '<div class="markets-row">' +
-          pill("Expected Total", yc.expected_total) +
-          pill("Over 3.5", yc.over_3_5 + "%") +
-          pill("Over 4.5", yc.over_4_5 + "%") +
-        '</div>',
-        '<div class="section-title">Red Card</div>',
-        '<div class="markets-row">' + pill("At Least One Red Card", rc.at_least_one + "%") + '</div>',
-        '<div class="section-title">Shots on Target</div>',
-        '<div class="markets-row">' +
-          pill(esc(d.home) + " Expected SOT", sot.home) +
-          pill(esc(d.away) + " Expected SOT", sot.away) +
-        '</div>',
-        dcHtml
+        topHtml,
+        secTitle("Corners — Full Time, 1st Half &amp; 2nd Half"),
+        mRow([pill("FT Exp", c.expected_total), pill("Most Corners", esc(c.more_corners)), pill("FT O/U 8.5", ouText(c.ft_8_5)), pill("FT O/U 9.5", ouText(c.ft_9_5)), pill("FT O/U 10.5", ouText(c.ft_10_5))]),
+        mRow([pill("1H Exp", c.expected_1h), pill("1H O/U 3.5", ouText(c.h1_3_5)), pill("1H O/U 4.5", ouText(c.h1_4_5)), pill("1H O/U 5.5", ouText(c.h1_5_5))]),
+        mRow([pill("2H Exp", c.expected_2h), pill("2H O/U 4.5", ouText(c.h2_4_5)), pill("2H O/U 5.5", ouText(c.h2_5_5)), pill("2H O/U 6.5", ouText(c.h2_6_5))]),
+        secTitle("Shots on Target — Both Teams (FT, 1st Half &amp; 2nd Half)"),
+        mRow([
+          pill(esc(d.home) + " (FT/1H/2H)", sot.home_ft + " / " + sot.home_1h + " / " + sot.home_2h),
+          pill(esc(d.away) + " (FT/1H/2H)", sot.away_ft + " / " + sot.away_1h + " / " + sot.away_2h),
+          pill("Total (FT/1H/2H)", sot.total_ft + " / " + sot.total_1h + " / " + sot.total_2h)
+        ]),
+        mRow([pill("FT O/U 6.5", ouText(sot.ft_6_5)), pill("FT O/U 7.5", ouText(sot.ft_7_5)), pill("FT O/U 8.5", ouText(sot.ft_8_5)), pill("FT O/U 9.5", ouText(sot.ft_9_5))]),
+        mRow([pill("1H O/U 2.5", ouText(sot.h1_2_5)), pill("1H O/U 3.5", ouText(sot.h1_3_5)), pill("1H O/U 4.5", ouText(sot.h1_4_5)), pill("2H O/U 3.5", ouText(sot.h2_3_5)), pill("2H O/U 4.5", ouText(sot.h2_4_5)), pill("2H O/U 5.5", ouText(sot.h2_5_5))]),
+        secTitle("Yellow &amp; Red Cards — FT, 1st Half &amp; 2nd Half"),
+        mRow([pill("Yellow Exp (FT/1H/2H)", yc.expected_total + " / " + yc.expected_1h + " / " + yc.expected_2h), pill("FT Y O/U 3.5", ouText(yc.ft_3_5)), pill("FT Y O/U 4.5", ouText(yc.ft_4_5)), pill("1H Y O/U 1.5", ouText(yc.h1_1_5)), pill("2H Y O/U 2.5", ouText(yc.h2_2_5))]),
+        mRow([pill("FT Red O/U 0.5", ouText(rc.ft_0_5)), pill("1H Red O/U 0.5", ouText(rc.h1_0_5)), pill("2H Red O/U 0.5", ouText(rc.h2_0_5))])
       ].join("");
     }
 
@@ -289,7 +308,7 @@
             home: $("homeSelect").value,
             away: $("awaySelect").value,
             kickoff_utc: kickoffUtc,
-            odds_over_25: $("oddsO25").value || null,
+            odds_home: $("oddsHome").value || null, odds_draw: $("oddsDraw").value || null, odds_away: $("oddsAway").value || null, odds_over_25: $("oddsO25").value || null,
             odds_under_25: $("oddsU25").value || null,
             odds_btts_yes: $("oddsBttsYes").value || null,
             odds_btts_no: $("oddsBttsNo").value || null
@@ -324,7 +343,7 @@
           '<div class="prob-bars"><div class="prob-box"><div class="val">' + d.ht.home_win_pct + '%</div><div class="lbl">1H Home</div></div><div class="prob-box"><div class="val">' + d.ht.draw_pct + '%</div><div class="lbl">1H Draw</div></div><div class="prob-box"><div class="val">' + d.ht.away_win_pct + '%</div><div class="lbl">1H Away</div></div></div>',
           '<div class="markets-row">' + pill("1H Over 0.5", d.ht.over_05_pct + "%") + pill("1H Over 1.5", d.ht.over_15_pct + "%") + '</div>',
           '<div class="section-title">Bookmaker Edge</div>',
-          '<div class="markets-row">' + pill("Over 2.5", edge(d.edges.over_25)) + pill("Under 2.5", edge(d.edges.under_25)) + pill("BTTS Yes", edge(d.edges.btts_yes)) + pill("BTTS No", edge(d.edges.btts_no)) + '</div>',
+          '<div class="markets-row">' + pill("Home (1)", edge(d.edges.home)) + pill("Draw (X)", edge(d.edges.draw)) + pill("Away (2)", edge(d.edges.away)) + pill("Over 2.5", edge(d.edges.over_25)) + pill("Under 2.5", edge(d.edges.under_25)) + pill("BTTS Yes", edge(d.edges.btts_yes)) + pill("BTTS No", edge(d.edges.btts_no)) + '</div>',
           '<div class="section-title">Top Scorelines</div>',
           '<div class="scores-chips">' + chips + '</div>',
           '<div class="section-title">Head-to-Head</div>',
