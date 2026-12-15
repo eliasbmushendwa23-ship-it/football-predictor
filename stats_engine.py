@@ -156,91 +156,57 @@ def get_stats(rows, team, cl=False):
 
 def _half_goal_markets(lh, la):
     n = 8
-    mat = [[0.0] * n for _ in range(n)]
-    for i in range(n):
-        p1 = (lh ** i) * math.exp(-lh) / math.factorial(i)
-        for j in range(n):
-            p2 = (la ** j) * math.exp(-la) / math.factorial(j)
-            mat[i][j] = p1 * p2
+    mat = [[(lh**i)*math.exp(-lh)/math.factorial(i) * (la**j)*math.exp(-la)/math.factorial(j) for j in range(n)] for i in range(n)]
     hw = sum(mat[i][j] for i in range(n) for j in range(n) if i > j)
     dr = sum(mat[i][j] for i in range(n) for j in range(n) if i == j)
     aw = sum(mat[i][j] for i in range(n) for j in range(n) if i < j)
     tot = hw + dr + aw or 1.0
-    hw, dr, aw = hw / tot, dr / tot, aw / tot
-    btts_y = sum(mat[i][j] for i in range(1, n) for j in range(1, n)) / tot
-    o05 = sum(mat[i][j] for i in range(n) for j in range(n) if (i + j) > 0) / tot
-    o15 = sum(mat[i][j] for i in range(n) for j in range(n) if (i + j) > 1) / tot
-    o25 = sum(mat[i][j] for i in range(n) for j in range(n) if (i + j) > 2) / tot
+    hw, dr, aw = hw/tot, dr/tot, aw/tot
+    by = sum(mat[i][j] for i in range(1, n) for j in range(1, n)) / tot
+    o05 = sum(mat[i][j] for i in range(n) for j in range(n) if i + j > 0) / tot
+    o15 = sum(mat[i][j] for i in range(n) for j in range(n) if i + j > 1) / tot
+    o25 = sum(mat[i][j] for i in range(n) for j in range(n) if i + j > 2) / tot
     return {
-        "double_chance": {"1X": round((hw + dr) * 100, 1), "X2": round((dr + aw) * 100, 1), "12": round((hw + aw) * 100, 1)},
-        "btts_yes": round(btts_y * 100, 1),
-        "btts_no": round((1.0 - btts_y) * 100, 1),
-        "over_0_5": round(o05 * 100, 1), "under_0_5": round((1.0 - o05) * 100, 1),
-        "over_1_5": round(o15 * 100, 1), "under_1_5": round((1.0 - o15) * 100, 1),
-        "over_2_5": round(o25 * 100, 1), "under_2_5": round((1.0 - o25) * 100, 1),
+        "double_chance": {"1X": round((hw+dr)*100, 1), "X2": round((dr+aw)*100, 1), "12": round((hw+aw)*100, 1)},
+        "btts_yes": round(by*100, 1), "btts_no": round((1-by)*100, 1),
+        "over_0_5": round(o05*100, 1), "under_0_5": round((1-o05)*100, 1),
+        "over_1_5": round(o15*100, 1), "under_1_5": round((1-o15)*100, 1),
+        "over_2_5": round(o25*100, 1), "under_2_5": round((1-o25)*100, 1),
     }
-
 
 def predict_extended_markets(comp, home, away, ph, pd, pa, h_xg=1.35, a_xg=1.15):
     dc = {"1X": round(ph + pd, 1), "X2": round(pd + pa, 1), "12": round(ph + pa, 1)}
-    h1_goals = _half_goal_markets(max(0.05, h_xg * 0.44), max(0.05, a_xg * 0.44))
-    h2_goals = _half_goal_markets(max(0.05, h_xg * 0.56), max(0.05, a_xg * 0.56))
+    h1g = _half_goal_markets(max(0.05, h_xg * 0.44), max(0.05, a_xg * 0.44))
+    h2g = _half_goal_markets(max(0.05, h_xg * 0.56), max(0.05, a_xg * 0.56))
     rows = fetch_league_rows(comp)
-    if not rows:
-        return {"status": "Not enough data", "double_chance": dc, "h1_goals": h1_goals, "h2_goals": h2_goals}
-    h = get_stats(rows, normalize_name(home), comp == "CL")
-    a = get_stats(rows, normalize_name(away), comp == "CL")
+    h = get_stats(rows, normalize_name(home), comp == "CL") if rows else None
+    a = get_stats(rows, normalize_name(away), comp == "CL") if rows else None
     if not h or not a:
-        return {"status": "Not enough data", "double_chance": dc, "h1_goals": h1_goals, "h2_goals": h2_goals}
+        return {"status": "Not enough data", "double_chance": dc, "h1_goals": h1g, "h2_goals": h2g}
     ehc, eac = (h["cf"] + a["ca"]) / 2.0, (a["cf"] + h["ca"]) / 2.0
     tc = ehc + eac
-    tc_1h, tc_2h = tc * 0.46, tc * 0.54
-    pmh = pma = 0.0
-    for hc in range(25):
-        p1 = (ehc ** hc) * math.exp(-ehc) / math.factorial(hc)
-        for ac in range(25):
-            p2 = (eac ** ac) * math.exp(-eac) / math.factorial(ac)
-            if hc > ac: pmh += p1 * p2
-            elif ac > hc: pma += p1 * p2
-    if pmh > pma + 0.04: mc = f"{home} ({round(pmh * 100, 1)}%)"
-    elif pma > pmh + 0.04: mc = f"{away} ({round(pma * 100, 1)}%)"
-    else: mc = f"Close ({round(pmh * 100, 1)}% vs {round(pma * 100, 1)}%)"
+    pmh = sum((ehc**i)*math.exp(-ehc)/math.factorial(i) * (eac**j)*math.exp(-eac)/math.factorial(j) for i in range(25) for j in range(25) if i > j)
+    pma = sum((ehc**i)*math.exp(-ehc)/math.factorial(i) * (eac**j)*math.exp(-eac)/math.factorial(j) for i in range(25) for j in range(25) if j > i)
+    mc = f"{home} ({round(pmh*100,1)}%)" if pmh > pma+0.04 else (f"{away} ({round(pma*100,1)}%)" if pma > pmh+0.04 else f"Close ({round(pmh*100,1)}% vs {round(pma*100,1)}%)")
     ty = ((h["yf"] + a["ya"]) / 2.0) + ((a["yf"] + h["ya"]) / 2.0)
     refs = [r for r in rows if r["Ref"]]
     if refs: ty = 0.9 * ty + 0.1 * (sum(r["HY"] + r["AY"] for r in refs) / len(refs))
-    ty_1h, ty_2h = ty * 0.38, ty * 0.62
     tr = ((h["rf"] + a["ra"]) / 2.0) + ((a["rf"] + h["ra"]) / 2.0)
-    tr_1h, tr_2h = tr * 0.32, tr * 0.68
     hsot, asot = (h["sf"] + a["sa"]) / 2.0, (a["sf"] + h["sa"]) / 2.0
     tsot = hsot + asot
-    tsot_1h, tsot_2h = tsot * 0.45, tsot * 0.55
-    def ou_pair(lam, line):
-        ov = poisson_over(lam, line)
-        return {"over": ov, "under": round(100.0 - ov, 1)}
+    ou = lambda lam, ln: {"over": poisson_over(lam, ln), "under": round(100.0 - poisson_over(lam, ln), 1)}
     return {
-        "status": "ok",
-        "corners": {
-            "expected_total": round(tc, 1), "expected_1h": round(tc_1h, 1), "expected_2h": round(tc_2h, 1),
-            "more_corners": mc,
-            "ft_8_5": ou_pair(tc, 8.5), "ft_9_5": ou_pair(tc, 9.5), "ft_10_5": ou_pair(tc, 10.5),
-            "h1_3_5": ou_pair(tc_1h, 3.5), "h1_4_5": ou_pair(tc_1h, 4.5), "h1_5_5": ou_pair(tc_1h, 5.5),
-            "h2_4_5": ou_pair(tc_2h, 4.5), "h2_5_5": ou_pair(tc_2h, 5.5), "h2_6_5": ou_pair(tc_2h, 6.5),
-        },
-        "yellow_cards": {
-            "expected_total": round(ty, 1), "expected_1h": round(ty_1h, 1), "expected_2h": round(ty_2h, 1),
-            "ft_3_5": ou_pair(ty, 3.5), "ft_4_5": ou_pair(ty, 4.5),
-            "h1_1_5": ou_pair(ty_1h, 1.5), "h1_2_5": ou_pair(ty_1h, 2.5),
-            "h2_2_5": ou_pair(ty_2h, 2.5), "h2_3_5": ou_pair(ty_2h, 3.5),
-        },
-        "red_card": {"ft_0_5": ou_pair(tr, 0.5), "h1_0_5": ou_pair(tr_1h, 0.5), "h2_0_5": ou_pair(tr_2h, 0.5)},
-        "shots_on_target": {
-            "home_ft": round(hsot, 1), "away_ft": round(asot, 1),
-            "home_1h": round(hsot * 0.45, 1), "away_1h": round(asot * 0.45, 1),
-            "home_2h": round(hsot * 0.55, 1), "away_2h": round(asot * 0.55, 1),
-            "total_ft": round(tsot, 1), "total_1h": round(tsot_1h, 1), "total_2h": round(tsot_2h, 1),
-            "ft_6_5": ou_pair(tsot, 6.5), "ft_7_5": ou_pair(tsot, 7.5), "ft_8_5": ou_pair(tsot, 8.5), "ft_9_5": ou_pair(tsot, 9.5),
-            "h1_2_5": ou_pair(tsot_1h, 2.5), "h1_3_5": ou_pair(tsot_1h, 3.5), "h1_4_5": ou_pair(tsot_1h, 4.5),
-            "h2_3_5": ou_pair(tsot_2h, 3.5), "h2_4_5": ou_pair(tsot_2h, 4.5), "h2_5_5": ou_pair(tsot_2h, 5.5),
-        },
-        "double_chance": dc, "h1_goals": h1_goals, "h2_goals": h2_goals,
+        "status": "ok", "double_chance": dc, "h1_goals": h1g, "h2_goals": h2g,
+        "corners": {"expected_total": round(tc,1), "expected_1h": round(tc*0.46,1), "expected_2h": round(tc*0.54,1), "more_corners": mc,
+            "ft_8_5": ou(tc,8.5), "ft_9_5": ou(tc,9.5), "ft_10_5": ou(tc,10.5),
+            "h1_3_5": ou(tc*0.46,3.5), "h1_4_5": ou(tc*0.46,4.5), "h1_5_5": ou(tc*0.46,5.5),
+            "h2_4_5": ou(tc*0.54,4.5), "h2_5_5": ou(tc*0.54,5.5), "h2_6_5": ou(tc*0.54,6.5)},
+        "yellow_cards": {"expected_total": round(ty,1), "expected_1h": round(ty*0.38,1), "expected_2h": round(ty*0.62,1),
+            "ft_3_5": ou(ty,3.5), "ft_4_5": ou(ty,4.5), "h1_1_5": ou(ty*0.38,1.5), "h2_2_5": ou(ty*0.62,2.5)},
+        "red_card": {"ft_0_5": ou(tr,0.5), "h1_0_5": ou(tr*0.32,0.5), "h2_0_5": ou(tr*0.68,0.5)},
+        "shots_on_target": {"home_ft": round(hsot,1), "away_ft": round(asot,1), "home_1h": round(hsot*0.45,1), "away_1h": round(asot*0.45,1),
+            "home_2h": round(hsot*0.55,1), "away_2h": round(asot*0.55,1), "total_ft": round(tsot,1), "total_1h": round(tsot*0.45,1), "total_2h": round(tsot*0.55,1),
+            "ft_6_5": ou(tsot,6.5), "ft_7_5": ou(tsot,7.5), "ft_8_5": ou(tsot,8.5), "ft_9_5": ou(tsot,9.5),
+            "h1_2_5": ou(tsot*0.45,2.5), "h1_3_5": ou(tsot*0.45,3.5), "h1_4_5": ou(tsot*0.45,4.5),
+            "h2_3_5": ou(tsot*0.55,3.5), "h2_4_5": ou(tsot*0.55,4.5), "h2_5_5": ou(tsot*0.55,5.5)},
     }
