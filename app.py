@@ -1,6 +1,7 @@
 import math
 from flask import Flask, request, jsonify, render_template
 import football_data as fd
+import stats_engine as se
 
 app = Flask(__name__)
 
@@ -148,6 +149,11 @@ def predict(data, home, away, odds=None):
     scores.sort(key=lambda s: s["prob"], reverse=True)
     top = [{"score": s["score"], "prob": round(s["prob"] * 100, 1)} for s in scores[:5]]
 
+    hw_pct = round(home_win * 100, 1)
+    dr_pct = round(draw * 100, 1)
+    aw_pct = round(away_win * 100, 1)
+    extended = se.predict_extended_markets(comp, home, away, hw_pct, dr_pct, aw_pct)
+
     return {
         "home": home,
         "away": away,
@@ -158,9 +164,9 @@ def predict(data, home, away, odds=None):
         "low_data_warning": low_data_warning,
         "home_xg": round(hxg, 2),
         "away_xg": round(axg, 2),
-        "home_win_pct": round(home_win * 100, 1),
-        "draw_pct": round(draw * 100, 1),
-        "away_win_pct": round(away_win * 100, 1),
+        "home_win_pct": hw_pct,
+        "draw_pct": dr_pct,
+        "away_win_pct": aw_pct,
         "ht": {
             "home_win_pct": round(ht_home * 100, 1),
             "draw_pct": round(ht_draw * 100, 1),
@@ -181,6 +187,7 @@ def predict(data, home, away, odds=None):
         "top_scores": top,
         "most_likely_score": top[0]["score"],
         "h2h": h2h_list,
+        "extended": extended,
         "last_update": data.get("last_update") or "Never",
     }
 

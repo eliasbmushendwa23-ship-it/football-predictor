@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Saibot Predictor • Aura Match Engine</title>
+  <title>SAI~KASHI PREDICTOR • Aura Match Engine</title>
   <style>
     :root { --bg:#070913; --glass:rgba(17,24,39,.65); --border:rgba(255,255,255,.1); --emerald:#10b981; --cyan:#06b6d4; --violet:#8b5cf6; --text:#f3f4f6; --muted:#9ca3af; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:'Inter',system-ui,sans-serif; }
@@ -61,8 +61,7 @@
   <div class="aura-orb orb-3"></div>
   <div class="container">
     <header>
-      <div class="badge-top">Dixon-Coles + Elo + H2H Engine</div>
-      <h1>Saibot Predictor</h1>
+      <h1>SAI~KASHI PREDICTOR</h1>
       <p class="subtitle">Calibrated Goal Probabilities • Opponent Elo • Live Evidence Log (EAT)</p>
     </header>
 
@@ -211,6 +210,72 @@
       } catch (e) {
         $("statusMsg").textContent = e.message;
       }
+    }
+
+    async function refreshRatings() {
+      $("statusMsg").textContent = "Refreshing ratings & verifying results...";
+      try {
+        var res = await fetch("/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ league: $("leagueSelect").value })
+        });
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Refresh failed");
+        $("statusMsg").textContent = data.status;
+        renderLogs(data.logs);
+        renderSummary(data.summary);
+      } catch (e) {
+        $("statusMsg").textContent = e.message;
+      }
+    }
+
+    function renderExtendedSection(d) {
+      var ext = d.extended || {};
+      var dc = ext.double_chance || {};
+      var dcHtml =
+        '<div class="section-title">Double Chance</div>' +
+        '<div class="prob-bars">' +
+          '<div class="prob-box"><div class="val">' + (dc["1X"] != null ? dc["1X"] + "%" : "—") + '</div><div class="lbl">1X (Home / Draw)</div></div>' +
+          '<div class="prob-box"><div class="val">' + (dc["X2"] != null ? dc["X2"] + "%" : "—") + '</div><div class="lbl">X2 (Draw / Away)</div></div>' +
+          '<div class="prob-box"><div class="val">' + (dc["12"] != null ? dc["12"] + "%" : "—") + '</div><div class="lbl">12 (Home / Away)</div></div>' +
+        '</div>';
+
+      if (ext.status !== "ok") {
+        return [
+          '<div class="section-title">Corners</div><div class="sub" style="margin-bottom:14px;">Not enough data</div>',
+          '<div class="section-title">Yellow Cards</div><div class="sub" style="margin-bottom:14px;">Not enough data</div>',
+          '<div class="section-title">Red Card</div><div class="sub" style="margin-bottom:14px;">Not enough data</div>',
+          '<div class="section-title">Shots on Target</div><div class="sub" style="margin-bottom:14px;">Not enough data</div>',
+          dcHtml
+        ].join("");
+      }
+
+      var c = ext.corners, yc = ext.yellow_cards, rc = ext.red_card, sot = ext.shots_on_target;
+      return [
+        '<div class="section-title">Corners</div>',
+        '<div class="markets-row">' +
+          pill("Expected Total", c.expected_total) +
+          pill("Most Corners", esc(c.more_corners)) +
+          pill("Over 8.5", c.over_8_5 + "%") +
+          pill("Over 9.5", c.over_9_5 + "%") +
+          pill("Over 10.5", c.over_10_5 + "%") +
+        '</div>',
+        '<div class="section-title">Yellow Cards</div>',
+        '<div class="markets-row">' +
+          pill("Expected Total", yc.expected_total) +
+          pill("Over 3.5", yc.over_3_5 + "%") +
+          pill("Over 4.5", yc.over_4_5 + "%") +
+        '</div>',
+        '<div class="section-title">Red Card</div>',
+        '<div class="markets-row">' + pill("At Least One Red Card", rc.at_least_one + "%") + '</div>',
+        '<div class="section-title">Shots on Target</div>',
+        '<div class="markets-row">' +
+          pill(esc(d.home) + " Expected SOT", sot.home) +
+          pill(esc(d.away) + " Expected SOT", sot.away) +
+        '</div>',
+        dcHtml
+      ].join("");
     }
 
     async function runPredict() {
