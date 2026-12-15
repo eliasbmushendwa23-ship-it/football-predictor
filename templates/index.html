@@ -319,6 +319,7 @@
           '<div class="prob-bars"><div class="prob-box"><div class="val">' + d.home_win_pct + '%</div><div class="lbl">' + esc(d.home) + '</div></div><div class="prob-box"><div class="val">' + d.draw_pct + '%</div><div class="lbl">Draw</div></div><div class="prob-box"><div class="val">' + d.away_win_pct + '%</div><div class="lbl">' + esc(d.away) + '</div></div></div>',
           '<div class="markets-row">' + pill("2.5 Line Pick", esc(d.best_goal_pick)) + pill("Model Lean", esc(d.goal_conf)) + pill("O1.5 / U3.5", d.over_15_pct + "% / " + d.under_35_pct + "%") + pill("BTTS Y / N", d.btts_pct + "% / " + d.btts_no_pct + "%") + '</div>',
           '<div class="sub" style="margin:-6px 0 16px;">' + esc(d.main_25_note) + '</div>',
+          renderExtendedSection(d),
           '<div class="section-title">First Half Estimate</div>',
           '<div class="prob-bars"><div class="prob-box"><div class="val">' + d.ht.home_win_pct + '%</div><div class="lbl">1H Home</div></div><div class="prob-box"><div class="val">' + d.ht.draw_pct + '%</div><div class="lbl">1H Draw</div></div><div class="prob-box"><div class="val">' + d.ht.away_win_pct + '%</div><div class="lbl">1H Away</div></div></div>',
           '<div class="markets-row">' + pill("1H Over 0.5", d.ht.over_05_pct + "%") + pill("1H Over 1.5", d.ht.over_15_pct + "%") + '</div>',
