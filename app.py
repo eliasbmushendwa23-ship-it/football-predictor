@@ -152,7 +152,9 @@ def predict(data, home, away, odds=None):
     hw_pct = round(home_win * 100, 1)
     dr_pct = round(draw * 100, 1)
     aw_pct = round(away_win * 100, 1)
-    extended = se.predict_extended_markets(comp, home, away, hw_pct, dr_pct, aw_pct, None, None)
+    exp_h = sum(i * matrix[i][j] for i in range(n) for j in range(n))
+    exp_a = sum(j * matrix[i][j] for i in range(n) for j in range(n))
+    extended = se.predict_extended_markets(comp, home, away, hw_pct, dr_pct, aw_pct, exp_h, exp_a)
 
     return {
         "home": home,

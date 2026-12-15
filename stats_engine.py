@@ -176,7 +176,7 @@ def _half_goal_markets(lh, la):
 
 def predict_extended_markets(comp, home, away, ph, pd, pa, h_xg=1.35, a_xg=1.15):
     dc = {"1X": round(ph + pd, 1), "X2": round(pd + pa, 1), "12": round(ph + pa, 1)}
-    h1g = _half_goal_markets(max(0.05, h_xg * 0.44), max(0.05, a_xg * 0.44))
+    h1g = _half_goal_markets(max(0.05, (h_xg or 1.35) * 0.44), max(0.05, (a_xg or 1.15) * 0.44))
     h2g = _half_goal_markets(max(0.05, h_xg * 0.56), max(0.05, a_xg * 0.56))
     rows = fetch_league_rows(comp)
     h = get_stats(rows, normalize_name(home), comp == "CL") if rows else None
