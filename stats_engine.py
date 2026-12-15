@@ -1,4 +1,10 @@
-import csv, io, math, time, requests, urllib3
+import csv
+import io
+import math
+import time
+import requests
+import urllib3
+
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 LEAGUE_CSV_MAP = {
@@ -8,53 +14,93 @@ LEAGUE_CSV_MAP = {
     "SA": ["2627/I1.csv", "2526/I1.csv", "2425/I1.csv", "2526/I2.csv", "2425/I2.csv"],
     "FL1": ["2627/F1.csv", "2526/F1.csv", "2425/F1.csv", "2526/F2.csv", "2425/F2.csv"],
 }
+
 CSV_HEADERS = {"User-Agent": "Mozilla/5.0"}
+
 TEAM_ALIASES = {
-    "man united": "man united", "manchester united": "man united",
-    "man city": "man city", "manchester city": "man city",
-    "tottenham": "tottenham", "tottenham hotspur": "tottenham",
-    "wolverhampton": "wolves", "wolves": "wolves",
-    "newcastle": "newcastle", "newcastle united": "newcastle",
-    "west ham": "west ham", "west ham united": "west ham",
-    "brighton hove": "brighton", "brighton": "brighton",
-    "nottingham": "nott'm forest", "nottingham forest": "nott'm forest",
-    "leicester city": "leicester", "ipswich town": "ipswich",
-    "leeds united": "leeds", "coventry city": "coventry",
-    "hull city": "hull", "sunderland": "sunderland",
-    "como 1907": "como", "venezia": "venezia",
-    "atletico madrid": "ath madrid", "ath madrid": "ath madrid",
-    "athletic club": "ath bilbao", "real betis": "betis",
-    "real sociedad": "sociedad", "celta vigo": "celta", "rayo vallecano": "vallecano",
-    "bayern munich": "bayern munich", "borussia dortmund": "dortmund",
-    "bayer leverkusen": "leverkusen", "eintracht frankfurt": "ein frankfurt",
+    "man united": "man united",
+    "manchester united": "man united",
+    "man city": "man city",
+    "manchester city": "man city",
+    "tottenham": "tottenham",
+    "tottenham hotspur": "tottenham",
+    "wolverhampton": "wolves",
+    "wolves": "wolves",
+    "newcastle": "newcastle",
+    "newcastle united": "newcastle",
+    "west ham": "west ham",
+    "west ham united": "west ham",
+    "brighton hove": "brighton",
+    "brighton": "brighton",
+    "nottingham": "nott'm forest",
+    "nottingham forest": "nott'm forest",
+    "leicester city": "leicester",
+    "ipswich town": "ipswich",
+    "leeds united": "leeds",
+    "coventry city": "coventry",
+    "hull city": "hull",
+    "sunderland": "sunderland",
+    "como 1907": "como",
+    "venezia": "venezia",
+    "atletico madrid": "ath madrid",
+    "ath madrid": "ath madrid",
+    "athletic club": "ath bilbao",
+    "real betis": "betis",
+    "real sociedad": "sociedad",
+    "celta vigo": "celta",
+    "rayo vallecano": "vallecano",
+    "bayern munich": "bayern munich",
+    "borussia dortmund": "dortmund",
+    "bayer leverkusen": "leverkusen",
+    "eintracht frankfurt": "ein frankfurt",
     "monchengladbach": "m'gladbach",
-    "inter": "inter", "milan": "milan", "juventus": "juventus",
-    "napoli": "napoli", "roma": "roma", "lazio": "lazio", "atalanta": "atalanta",
-    "paris sg": "paris sg", "psg": "paris sg", "marseille": "marseille",
-    "lyon": "lyon", "monaco": "monaco", "lille": "lille",
+    "inter": "inter",
+    "milan": "milan",
+    "juventus": "juventus",
+    "napoli": "napoli",
+    "roma": "roma",
+    "lazio": "lazio",
+    "atalanta": "atalanta",
+    "paris sg": "paris sg",
+    "psg": "paris sg",
+    "marseille": "marseille",
+    "lyon": "lyon",
+    "monaco": "monaco",
+    "lille": "lille",
 }
+
 _CSV_CACHE = {}
+
+
 def normalize_name(name):
     clean = (name or "").lower()
     for s in (" fc", " cf", " afc", " bc", " ssc", " ac", " as", " ss", " us", " rc", " ud", " cd", " sd", " rcd"):
-        if clean.endswith(s): clean = clean[:-len(s)]
+        if clean.endswith(s):
+            clean = clean[:-len(s)]
     clean = " ".join(clean.strip().split())
     return TEAM_ALIASES.get(clean, clean)
 
+
 def _to_float(v):
-    try: return float(v) if v is not None and str(v).strip() != "" else None
-    except ValueError: return None
+    try:
+        return float(v) if v is not None and str(v).strip() != "" else None
+    except ValueError:
+        return None
+
 
 def fetch_league_rows(comp):
     if comp == "CL":
         out = []
-        for c in ("PL", "PD", "BL1", "SA", "FL1"): out.extend(fetch_league_rows(c))
+        for c in ("PL", "PD", "BL1", "SA", "FL1"):
+            out.extend(fetch_league_rows(c))
         return out
-    if comp not in LEAGUE_CSV_MAP: return []
+    if comp not in LEAGUE_CSV_MAP:
+        return []
     now = time.time()
-    if comp in _CSV_CACHE and now - _CSV_CACHE[comp]["ts"] < 21600: return _CSV_CACHE[comp]["rows"]
+    if comp in _CSV_CACHE and now - _CSV_CACHE[comp]["ts"] < 21600:
+        return _CSV_CACHE[comp]["rows"]
     batches = []
-    base = "https://football-data.co.uk" + "mmz4281/"
+    base = "https://football-data.co.uk"
     for p in LEAGUE_CSV_MAP[comp]:
         try:
             r = requests.get(base + p, headers=CSV_HEADERS, timeout=10, verify=False)
@@ -63,62 +109,100 @@ def fetch_league_rows(comp):
                 for row in csv.DictReader(io.StringIO(r.text.lstrip("\ufeff"))):
                     vals = [_to_float(row.get(k)) for k in ("HC", "AC", "HY", "AY", "HR", "AR", "HST", "AST")]
                     if None not in vals:
-                        rows.append({"h": normalize_name(row.get("HomeTeam")), "a": normalize_name(row.get("AwayTeam")),
-                                     "HC": vals[0], "AC": vals[1], "HY": vals[2], "AY": vals[3],
-                                     "HR": vals[4], "AR": vals[5], "HST": vals[6], "AST": vals[7],
-                                     "Ref": (row.get("Referee") or "").strip()})
-                if rows: batches.append(rows)
-        except Exception: continue
-    if not batches: return []
+                        rows.append({
+                            "h": normalize_name(row.get("HomeTeam")),
+                            "a": normalize_name(row.get("AwayTeam")),
+                            "HC": vals[0], "AC": vals[1],
+                            "HY": vals[2], "AY": vals[3],
+                            "HR": vals[4], "AR": vals[5],
+                            "HST": vals[6], "AST": vals[7],
+                            "Ref": (row.get("Referee") or "").strip(),
+                        })
+                if rows:
+                    batches.append(rows)
+        except Exception:
+            continue
+    if not batches:
+        return []
     comb = [x for b in reversed(batches) for x in b]
     _CSV_CACHE[comp] = {"ts": now, "rows": comb}
     return comb
+
+
 def poisson_over(lam, line):
     t = math.floor(line)
     cdf = sum((lam ** k) * math.exp(-lam) / math.factorial(k) for k in range(t + 1))
     return round(max(0.0, min(1.0, 1.0 - cdf)) * 100, 1)
 
+
 def get_stats(rows, team, cl=False):
     ms = [r for r in rows if r["h"] == team or r["a"] == team][-10:]
     if len(ms) < 5:
-        return {"cf": 4.8, "ca": 5.2, "yf": 2.1, "ya": 2.0, "rf": 0.08, "ra": 0.08, "sf": 4.1, "sa": 4.6} if cl and rows else None
+        if cl and rows:
+            return {"cf": 4.8, "ca": 5.2, "yf": 2.1, "ya": 2.0, "rf": 0.08, "ra": 0.08, "sf": 4.1, "sa": 4.6}
+        return None
     m = len(ms)
     return {
-        "cf": sum(r["HC"] if r["h"]==team else r["AC"] for r in ms)/m,
-        "ca": sum(r["AC"] if r["h"]==team else r["HC"] for r in ms)/m,
-        "yf": sum(r["HY"] if r["h"]==team else r["AY"] for r in ms)/m,
-        "ya": sum(r["AY"] if r["h"]==team else r["HY"] for r in ms)/m,
-        "rf": sum(r["HR"] if r["h"]==team else r["AR"] for r in ms)/m,
-        "ra": sum(r["AR"] if r["h"]==team else r["HR"] for r in ms)/m,
-        "sf": sum(r["HST"] if r["h"]==team else r["AST"] for r in ms)/m,
-        "sa": sum(r["AST"] if r["h"]==team else r["HST"] for r in ms)/m,
+        "cf": sum(r["HC"] if r["h"] == team else r["AC"] for r in ms) / m,
+        "ca": sum(r["AC"] if r["h"] == team else r["HC"] for r in ms) / m,
+        "yf": sum(r["HY"] if r["h"] == team else r["AY"] for r in ms) / m,
+        "ya": sum(r["AY"] if r["h"] == team else r["HY"] for r in ms) / m,
+        "rf": sum(r["HR"] if r["h"] == team else r["AR"] for r in ms) / m,
+        "ra": sum(r["AR"] if r["h"] == team else r["HR"] for r in ms) / m,
+        "sf": sum(r["HST"] if r["h"] == team else r["AST"] for r in ms) / m,
+        "sa": sum(r["AST"] if r["h"] == team else r["HST"] for r in ms) / m,
     }
 
+
 def predict_extended_markets(comp, home, away, ph, pd, pa):
-    dc = {"1X": round(ph+pd, 1), "X2": round(pd+pa, 1), "12": round(ph+pa, 1)}
+    dc = {"1X": round(ph + pd, 1), "X2": round(pd + pa, 1), "12": round(ph + pa, 1)}
     rows = fetch_league_rows(comp)
-    if not rows: return {"status": "Not enough data", "double_chance": dc}
-    h, a = get_stats(rows, normalize_name(home), comp=="CL"), get_stats(rows, normalize_name(away), comp=="CL")
-    if not h or not a: return {"status": "Not enough data", "double_chance": dc}
-    ehc, eac = (h["cf"]+a["ca"])/2.0, (a["cf"]+h["ca"])/2.0
+    if not rows:
+        return {"status": "Not enough data", "double_chance": dc}
+    h = get_stats(rows, normalize_name(home), comp == "CL")
+    a = get_stats(rows, normalize_name(away), comp == "CL")
+    if not h or not a:
+        return {"status": "Not enough data", "double_chance": dc}
+    ehc, eac = (h["cf"] + a["ca"]) / 2.0, (a["cf"] + h["ca"]) / 2.0
     tc = ehc + eac
     pmh = pma = 0.0
     for hc in range(25):
-        p1 = (ehc**hc)*math.exp(-ehc)/math.factorial(hc)
+        p1 = (ehc ** hc) * math.exp(-ehc) / math.factorial(hc)
         for ac in range(25):
-            p2 = (eac**ac)*math.exp(-eac)/math.factorial(ac)
-            if hc > ac: pmh += p1*p2
-            elif ac > hc: pma += p1*p2
-    mc = f"{home} ({round(pmh*100,1)}%)" if pmh > pma+0.04 else (f"{away} ({round(pma*100,1)}%)" if pma > pmh+0.04 else f"Close ({round(pmh*100,1)}% vs {round(pma*100,1)}%)")
-    ty = ((h["yf"]+a["ya"])/2.0) + ((a["yf"]+h["ya"])/2.0)
+            p2 = (eac ** ac) * math.exp(-eac) / math.factorial(ac)
+            if hc > ac:
+                pmh += p1 * p2
+            elif ac > hc:
+                pma += p1 * p2
+    if pmh > pma + 0.04:
+        mc = f"{home} ({round(pmh * 100, 1)}%)"
+    elif pma > pmh + 0.04:
+        mc = f"{away} ({round(pma * 100, 1)}%)"
+    else:
+        mc = f"Close ({round(pmh * 100, 1)}% vs {round(pma * 100, 1)}%)"
+    ty = ((h["yf"] + a["ya"]) / 2.0) + ((a["yf"] + h["ya"]) / 2.0)
     refs = [r for r in rows if r["Ref"]]
-    if refs: ty = 0.9*ty + 0.1*(sum(r["HY"]+r["AY"] for r in refs)/len(refs))
-    tr = ((h["rf"]+a["ra"])/2.0) + ((a["rf"]+h["ra"])/2.0)
+    if refs:
+        ty = 0.9 * ty + 0.1 * (sum(r["HY"] + r["AY"] for r in refs) / len(refs))
+    tr = ((h["rf"] + a["ra"]) / 2.0) + ((a["rf"] + h["ra"]) / 2.0)
     return {
         "status": "ok",
-        "corners": {"expected_total": round(tc,1), "over_8_5": poisson_over(tc,8.5), "over_9_5": poisson_over(tc,9.5), "over_10_5": poisson_over(tc,10.5), "more_corners": mc},
-        "yellow_cards": {"expected_total": round(ty,1), "over_3_5": poisson_over(ty,3.5), "over_4_5": poisson_over(ty,4.5)},
+        "corners": {
+            "expected_total": round(tc, 1),
+            "over_8_5": poisson_over(tc, 8.5),
+            "over_9_5": poisson_over(tc, 9.5),
+            "over_10_5": poisson_over(tc, 10.5),
+            "more_corners": mc,
+        },
+        "yellow_cards": {
+            "expected_total": round(ty, 1),
+            "over_3_5": poisson_over(ty, 3.5),
+            "over_4_5": poisson_over(ty, 4.5),
+        },
         "red_card": {"at_least_one": poisson_over(tr, 0.5)},
-        "shots_on_target": {"home": round((h["sf"]+a["sa"])/2.0, 1), "away": round((a["sf"]+h["sa"])/2.0, 1)},
+        "shots_on_target": {
+            "home": round((h["sf"] + a["sa"]) / 2.0, 1),
+            "away": round((a["sf"] + h["sa"]) / 2.0, 1),
+        },
         "double_chance": dc,
     }
